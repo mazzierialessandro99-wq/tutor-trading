@@ -1,0 +1,77 @@
+{
+ "data": "2026-11-28T20:21+01:00",
+ "risultati": [
+  {
+   "versione": "base",
+   "gruppo": "20 mercati",
+   "operazioni": 166,
+   "win_rate": 40.4,
+   "profit_factor": 1.034,
+   "rendimento_pct": 3.51,
+   "max_dd_pct": -14.85
+  },
+  {
+   "versione": "base",
+   "gruppo": "mai visti",
+   "operazioni": 329,
+   "win_rate": 40.1,
+   "profit_factor": 1.083,
+   "rendimento_pct": 17.43,
+   "max_dd_pct": -23.67
+  },
+  {
+   "versione": "pausa",
+   "gruppo": "20 mercati",
+   "operazioni": 139,
+   "win_rate": 39.6,
+   "profit_factor": 0.975,
+   "rendimento_pct": -2.31,
+   "max_dd_pct": -15.73
+  },
+  {
+   "versione": "pausa",
+   "gruppo": "mai visti",
+   "operazioni": 293,
+   "win_rate": 43.0,
+   "profit_factor": 1.183,
+   "rendimento_pct": 33.22,
+   "max_dd_pct": -17.02
+  },
+  {
+   "versione": "stretto",
+   "gruppo": "20 mercati",
+   "operazioni": 193,
+   "win_rate": 37.8,
+   "profit_factor": 0.939,
+   "rendimento_pct": -8.07,
+   "max_dd_pct": -26.57
+  },
+  {
+   "versione": "stretto",
+   "gruppo": "mai visti",
+   "operazioni": 426,
+   "win_rate": 39.2,
+   "profit_factor": 1.059,
+   "rendimento_pct": 16.23,
+   "max_dd_pct": -29.89
+  },
+  {
+   "versione": "stretto+pausa",
+   "gruppo": "20 mercati",
+   "operazioni": 148,
+   "win_rate": 39.2,
+   "profit_factor": 0.978,
+   "rendimento_pct": -2.24,
+   "max_dd_pct": -22.0
+  },
+  {
+   "versione": "stretto+pausa",
+   "gruppo": "mai visti",
+   "operazioni": 352,
+   "win_rate": 40.3,
+   "profit_factor": 1.083,
+   "rendimento_pct": 19.0,
+   "max_dd_pct": -18.73
+  }
+ ]
+}
