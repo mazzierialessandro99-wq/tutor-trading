@@ -309,6 +309,17 @@ h1, .saldo, .kv, .tp, .r-p, .mini .v, .lez-t, .formula, .tile .tn {font-family: 
 /* intestazioni di sezione più forti */
 .sez h3 {font-size: 1.08rem !important; font-weight: 800 !important;}
 
+.etq {font-size: .62rem; font-weight: 800; letter-spacing: .08em; padding: 2px 6px; border-radius: 6px; margin-right: 4px;
+   color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); font-family: 'Space Grotesk', sans-serif;}
+.kpi > div {padding: 12px !important;}
+.kpi .kk {font-size: .7rem; text-transform: uppercase; letter-spacing: .08em;}
+.ob {height: 3px; border-radius: 99px; background: var(--surf2); margin: 10px 2px 4px; overflow: hidden;}
+.ob i {display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc2)); box-shadow: 0 0 10px var(--acc);
+   transform-origin: left; animation: cresce 1s cubic-bezier(.2,.7,.2,1) .3s both;}
+.conta {display: flex; gap: 14px; margin: -4px 2px 12px; font-size: .8rem; color: var(--testo2);}
+.conta span {display: inline-flex; align-items: center; gap: 6px;}
+.conta i {width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor;}
+
 /* barra stop → take profit delle operazioni */
 .livelli {margin: 8px 0 2px;}
 .livelli .bar {position: relative; height: 10px; border-radius: 99px;
@@ -822,248 +833,153 @@ def stato_bot(m: dict | None, ric: dict | None) -> tuple[str, str, str]:
     return "Solo avvisi", SEMAFORO["GIALLO"], "Ti mando gli avvisi su Telegram: gli ordini li metti tu."
 
 
+def conti_conto(m: dict | None) -> dict:
+    """Numeri del conto per la dashboard: saldo vero, risultato del bot, oggi, storia."""
+    cap0 = float((m or {}).get("capitale_piano") or PIANO.get("capitale", 0))
+    storia = [x for x in (m or {}).get("storia") or [] if not cap0 or abs(float(x[1]) - cap0) < cap0 * .5]
+    attuale = float(storia[-1][1]) if storia else cap0
+    diff = attuale - cap0
+    base = ((m or {}).get("obiettivo_traccia") or {}).get("base")
+    partenza = float(base) if base else cap0
+    ieri = [float(x[1]) for x in storia if pd.Timestamp(x[0]) <= pd.Timestamp.now(tz="Europe/Rome") - pd.Timedelta(hours=24)]
+    return {"cap0": cap0, "storia": storia, "attuale": attuale, "diff": diff, "base": base, "partenza": partenza,
+            "reale": partenza + diff, "valori": [float(x[1]) - cap0 + partenza for x in storia],
+            "oggi": attuale - (ieri[-1] if ieri else (float(storia[0][1]) if storia else attuale))}
+
+
+def riga_operazione(p: dict, etichetta: str, colore: str) -> str:
+    upl = float(p.get("upl") or 0)
+    liv, sl, tp_ = float(p.get("livello") or 0), float(p.get("stop") or 0), float(p.get("tp") or 0)
+    ora_p = float(p.get("bid") or liv)
+    avviso = ("" if sl and tp_ else f'<div class="warn">⚠️ Manca {"lo stop loss" if not sl else "il take profit"}.</div>')
+    return (f'<div class="op"><div class="riga" style="border:none;padding:0">{logo(p.get("nome") or "")}<div class="r-c">'
+            f'<div class="r-t">{p.get("nome")}</div><div class="r-s"><span class="etq" style="--c:{colore}">{etichetta}</span> '
+            f'{quote(float(p.get("size") or 0))} a {prezzo(liv)}</div></div>'
+            f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div>'
+            f'<div class="r-s">ora {prezzo(ora_p)}</div></div></div>{barra_livelli(sl, tp_, liv, ora_p)}{avviso}</div>')
+
+
 # ==============================================================================
-# HOME
+# HOME: solo la dashboard del conto e le operazioni aperte
 # ==============================================================================
 def schermata_home():
     m, ric = memoria(), memoria("ricerca_esito.json")
     if ss.get("lezione"):
         return pagina_lezione(m)
-    etichetta, col, frase = stato_bot(m, ric)
-    occhi = occhi_bot(m, ric)
+    etichetta, col, _ = stato_bot(m, ric)
+    c = conti_conto(m)
+    pal = (m or {}).get("posizioni") or []
+    tre = (m or {}).get("posizioni_trend") or []
+    tue = (m or {}).get("posizioni_manuali") or []
     adesso = pd.Timestamp.now(tz="Europe/Rome")
-    saluto = "Buongiorno" if 5 <= adesso.hour < 13 else "Buon pomeriggio" if adesso.hour < 18 else "Buonasera"
     giorni = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
     mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
-    st.markdown(f'<div class="top"><div class="top-l"><div class="avatar">{robot(38, occhi)}</div><div><div class="data">'
-                f'{giorni[adesso.weekday()]} {adesso.day} {mesi[adesso.month - 1]}</div><h1>{saluto}</h1></div></div>'
-                f'<span class="pill viva"><i style="background:{col}"></i>{etichetta}</span></div>',
+    st.markdown(f'<div class="top"><div class="top-l"><div><div class="data">{giorni[adesso.weekday()]} {adesso.day} {mesi[adesso.month - 1]}'
+                f'</div><h1>Il tuo conto</h1></div></div><span class="pill viva"><i style="background:{col}"></i>{etichetta}</span></div>',
                 unsafe_allow_html=True)
-    cap0 = float((m or {}).get("capitale_piano") or PIANO.get("capitale", 0))
-    # solo i punti del piano attuale (prima c'era il vecchio piano da 500 €)
-    storia = [x for x in (m or {}).get("storia") or [] if not cap0 or abs(float(x[1]) - cap0) < cap0 * .5]
-    attuale = float(storia[-1][1]) if storia else cap0
-    diff = attuale - cap0
-    # saldo vero del conto Demo = saldo all'avvio del piano + quello che ha fatto il bot da allora
-    base = ((m or {}).get("obiettivo_traccia") or {}).get("base")
-    reale = float(base) + diff if base else attuale
-    partenza = float(base) if base else cap0
-    valori = [float(x[1]) - cap0 + partenza for x in storia]
-    ieri = [float(x[1]) for x in storia if pd.Timestamp(x[0]) <= pd.Timestamp.now(tz="Europe/Rome") - pd.Timedelta(hours=24)]
-    oggi = attuale - (ieri[-1] if ieri else (float(storia[0][1]) if storia else attuale))
-    n_aperte = len((m or {}).get("posizioni") or []) + len((m or {}).get("posizioni_trend") or [])
-    hero_conto(reale, diff, partenza, valori, diff / partenza * 100 if partenza else 0, oggi, n_aperte)
-    if True:
-        professore("home_grafico", f"""
-- Il **numero grande** è il saldo vero del conto Demo, lo stesso che vedi su Capital.com.
-- "**dal bot**" è quanto ha fatto il bot da quando lavora (da {num(float(base or cap0))} €): le operazioni fatte a mano prima non sono sue.
-- La **linea** è il conto nel tempo, misurato a ogni giro del bot (ogni 30 minuti). **Verde** se oggi sei sopra la partenza, **rossa** se sotto.
-  Il **puntino che pulsa** è il valore di adesso.
-- La **linea tratteggiata** è il punto di partenza del piano ({num(float(base or cap0), 0)} €): tutto quello che sta sopra è guadagno, sotto è perdita.
-- Le piccole onde sono normali: le posizioni aperte salgono e scendono ogni giorno. Conta la direzione su settimane, non sulle ore.
-""", "Come si legge il grafico del conto")
+    hero_conto(c["reale"], c["diff"], c["partenza"], c["valori"], c["diff"] / c["partenza"] * 100 if c["partenza"] else 0,
+               c["oggi"], len(pal) + len(tre) + len(tue))
 
+    # quattro numeri del conto
+    in_corso = sum(float(p.get("upl") or 0) for p in pal + tre + tue)
+    ob = float((m or {}).get("obiettivo") or PIANO.get("obiettivo", 0) or 0)
+    q = max(0.0, min(1.0, (c["attuale"] - c["cap0"]) / (ob - c["cap0"]))) if ob > c["cap0"] else 0
+    perc_ob = (ob / c["cap0"] - 1) * 100 if c["cap0"] else 0
+    st.markdown('<div class="kpi">' + "".join(
+        f'<div><div class="kk">{k}</div><div class="kv" style="color:{cv}">{v_}</div></div>'
+        for k, v_, cv in [("In corso", euro_s(in_corso), T["su"] if in_corso >= 0 else T["giu"]),
+                          ("Oggi", euro_s(c["oggi"]), T["su"] if c["oggi"] >= 0 else T["giu"]),
+                          ("Obiettivo", f"{q * 100:.0f}%", T["acc"])]) + "</div>"
+                + f'<div class="ob"><i style="width:{max(q * 100, 1.5):.1f}%"></i></div>', unsafe_allow_html=True)
+
+    # tutte le operazioni aperte adesso
+    sezione("Operazioni aperte", f"{len(pal) + len(tre) + len(tue)}")
+    if not (pal or tre or tue):
+        card('<div class="txt">Nessuna operazione aperta in questo momento.</div>')
+    for p in tue:
+        st.markdown(riga_operazione(p, "TUA", T["acc2"]), unsafe_allow_html=True)
+    for p in pal:
+        st.markdown(riga_operazione(p, "BOT", T["acc"]), unsafe_allow_html=True)
+    for p in sorted(tre, key=lambda p: -float(p.get("upl") or 0)):
+        st.markdown(riga_operazione(p, "TREND", SEMAFORO["GIALLO"]), unsafe_allow_html=True)
+
+
+# ==============================================================================
+# PEZZI SPOSTATI NELLE ALTRE SCHEDE
+# ==============================================================================
+def blocco_bot(m: dict | None, ric: dict | None):
+    """Scheda Bot: chi è, cosa sta facendo, avvisi importanti."""
+    etichetta, col, frase = stato_bot(m, ric)
     if (m or {}).get("tensione"):
         st.markdown(f'<div class="avviso" style="--c:{T["giu"]}"><span class="ic">🌩️</span><div class="r-c"><div class="r-t">Mercati in tensione</div>'
                     f'<div class="r-s" style="white-space:normal">L\'indice della paura (VIX) è a {num(float(m.get("vix") or 0), 1)}: '
                     f'guerre, crisi o notizie forti muovono i prezzi più del solito.</div></div></div>', unsafe_allow_html=True)
-
-    # notifica: l'ultima operazione aperta o chiusa nelle ultime 48 ore
-    for d in reversed((m or {}).get("decisioni") or []):
-        if not d["decisione"].startswith("Operazione "):
-            continue
-        quando = pd.Timestamp(d["ora"])
-        quando = quando.tz_localize("Europe/Rome") if quando.tzinfo is None else quando
-        if (pd.Timestamp.now(tz="Europe/Rome") - quando).total_seconds() < 48 * 3600:
-            c = T["giu"] if d.get("icona") == "❌" else T["su"] if d.get("icona") == "✅" else T["acc"]
-            st.markdown(f'<div class="avviso" style="--c:{c}"><span class="ic">{d.get("icona", "🔔")}</span><div class="r-c">'
-                        f'<div class="r-t">{d["mercato"]} · {d["decisione"].lower()}</div><div class="r-s" style="white-space:normal">'
-                        f'{d["motivo"]} · {quando:%d/%m %H:%M}</div></div></div>', unsafe_allow_html=True)
-        break
-
-    lez_tutte = lezioni_di(m)
-    with st.container(key="azioni", horizontal=True, wrap=False):
-        st.button("Chiedi", icon=":material/forum:", on_click=vai, args=("chat",), width="stretch")
-        st.button("Mercati", icon=":material/candlestick_chart:", on_click=vai, args=("mercati",), width="stretch")
-        if lez_tutte:
-            st.button("Lezione", icon=":material/play_lesson:", on_click=apri_lezione, args=(lez_tutte[0]["id"],), width="stretch")
-        else:
-            st.button("Piano", icon=":material/flag:", on_click=vai, args=("altro",), width="stretch")
-        st.button("Impara", icon=":material/school:", on_click=vai, args=("impara",), width="stretch")
-
-    # tre numeri chiave
-    pos_all = ((m or {}).get("posizioni") or []) + ((m or {}).get("posizioni_trend") or [])
-    in_corso = sum(float(p.get("upl") or 0) for p in pos_all)
-    costo_notte = abs(float(((m or {}).get("costi_notte") or {}).get("totale") or 0))
-    verdi = sum(1 for r_ in panoramica() if r_["colore"] == "VERDE")
-    st.markdown('<div class="kpi">' + "".join(
-        f'<div><span class="kic" style="background:{c}22;color:{c}">{ic}</span><div class="kv" style="color:{cv}">{v_}</div><div class="kk">{k}</div></div>'
-        for ic, c, v_, cv, k in [("◎", T["acc"], euro_s(in_corso), T["su"] if in_corso >= 0 else T["giu"], "in corso"),
-                                 ("●", T["su"], str(verdi), T["testo"], "semafori verdi"),
-                                 ("☾", SEMAFORO["GIALLO"], f"{num(costo_notte, 0)} €", T["testo"], "costi notturni")]) + "</div>",
-                unsafe_allow_html=True)
-
-    # i mercati di oggi, da scorrere col dito
-    righe_m = sorted(panoramica(), key=lambda r_: ({"VERDE": 0, "GIALLO": 1, "ROSSO": 2}[r_["colore"]], -abs(r_["var"])))[:10]
-    if righe_m:
-        sezione("I mercati oggi", "scorri →")
-        with st.container(key="carosello", horizontal=True, wrap=False):
-            for r_ in righe_m:
-                k = re.sub(r"[^A-Za-z0-9]", "", r_["ticker"])
-                with st.container(key=f"tap_c{k}"):
-                    su = r_["var"] >= 0
-                    st.markdown(f'<div class="tile" style="--c:{SEMAFORO[r_["colore"]]}">{logo(r_["nome"], SEMAFORO[r_["colore"]])}'
-                                f'<div class="tn">{r_["nome"]}</div>{spark(r_["spark"], 116, 34)}'
-                                f'<div class="tp">{prezzo(r_["close"])}</div><div class="tv" style="color:{T["su"] if su else T["giu"]}">'
-                                f'{"+" if su else "−"}{num(abs(r_["var"]))}%</div></div>', unsafe_allow_html=True)
-                    st.button(r_["nome"], key=f"btn_c{k}", on_click=vai, args=("mercati", (r_["nome"], r_["ticker"])))
-
-    st.markdown(f'<div class="bot-card grande"><div class="aureola">{robot(64, occhi)}</div><div style="flex:1;min-width:0">'
+    st.markdown(f'<div class="bot-card grande"><div class="aureola">{robot(64, occhi_bot(m, ric))}</div><div style="flex:1;min-width:0">'
                 f'<div class="n">Sentinella <span class="dot" style="background:{col}"></span><span class="nota">{etichetta}</span></div>'
                 f'<div class="fumetto">{frase}</div></div></div>', unsafe_allow_html=True)
-    st.button("Parla con il bot", icon=":material/chat_bubble:", on_click=vai, args=("chat",), width="stretch", type="primary")
-    professore("home_bot", """
-Il bot lavora **da solo sul conto Demo** con due strategie separate:
 
-1. **Palestra** — operazioni brevi (giorni o settimane). Entra quando il semaforo di un mercato diventa **verde**,
-   con **stop loss** a 2 ATR sotto l'ingresso (perdita massima circa l'1% del conto) e **take profit** al doppio
-   (guadagno circa il 2%). Se dopo 60 giorni di borsa non è successo niente, chiude comunque.
-2. **Trend mensile** — portafoglio lento con 50.000 € dedicati. Il primo giorno di ogni mese tiene i mercati che salgono
-   da 6 mesi e lascia gli altri. Anche qui ogni posizione ha stop loss e take profit.
 
-Ogni 30 minuti controlla 83 mercati, salva tutto nella sua memoria e ti scrive su Telegram quando succede qualcosa.
-Lo fermi con **/stop** e lo fai ripartire con **/riprendi**.
-""", "Come lavora il bot")
+def blocco_attivita(m: dict | None):
+    decisioni = list(reversed((m or {}).get("decisioni") or []))[:25]
+    if not decisioni:
+        card('<div class="txt">Qui vedrai ogni decisione del bot: segnali visti, operazioni aperte o saltate, e il motivo.</div>')
+        return
+    righe = ""
+    for d in decisioni:
+        t = pd.Timestamp(d["ora"])
+        righe += (f'<div class="riga"><div class="logo" style="background:var(--surf2);color:var(--testo);font-size:1rem">'
+                  f'{d.get("icona", "•")}</div><div class="r-c"><div class="r-t">{d["mercato"]}</div>'
+                  f'<div class="r-s" style="white-space:normal">{d["decisione"]} · {d["motivo"]}</div></div>'
+                  f'<div class="r-d"><div class="r-s">{t:%d/%m}</div><div class="r-s">{t:%H:%M}</div></div></div>')
+    st.markdown(f'<div class="lista-card">{righe}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="nota">✅ aperta · 🏁 chiusa · ❌ chiusa in perdita · ⏸️ segnale non aperto · 🔬 solo studiato · '
+                '⏳ tempo scaduto · 📅 ribilanciamento · 🌩️ tensione · ⛔ limite di perdita</div>', unsafe_allow_html=True)
 
-    ob = float((m or {}).get("obiettivo") or PIANO.get("obiettivo", 0) or 0)
-    if ob > cap0:
-        q = max(0.0, min(1.0, (attuale - cap0) / (ob - cap0)))
-        perc = (ob / cap0 - 1) * 100
-        ob = float(base) * ob / cap0 if base else ob             # in soldi veri: stessa percentuale dal saldo di partenza
-        card(f'<div style="display:flex;justify-content:space-between"><span class="t">Obiettivo +{perc:.0f}%</span>'
-             f'<span class="nota">{num(ob, 0)} €</span></div>'
-             f'<div style="height:8px;border-radius:99px;background:var(--surf2);margin:10px 0 6px;overflow:hidden">'
-             f'<div class="barra-ob" style="width:{max(q * 100, 2):.1f}%;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))"></div></div>'
-             f'<div class="nota">{q * 100:.0f}% del percorso · Palestra sul conto Demo</div>')
 
-    pos = (m or {}).get("posizioni") or []
-    # lezioni dal vivo: ogni operazione del bot spiegata passo per passo
+def blocco_lezioni(m: dict | None):
     lez = lezioni_di(m)
-    sezione("📚 Lezioni dal vivo", f"{len(lez)} operazioni del bot")
     if not lez:
         card('<div class="txt">Quando il bot apre un\'operazione, qui compare la sua lezione: perché adesso, dove mette lo stop, '
-             'quanto compra e dove incassa. Ti arriva anche su Telegram.</div>')
-    for x in lez[:6]:
+             'quanto compra e dove incassa.</div>')
+    for x in lez[:12]:
         stato_txt = (f'chiusa · {euro_s(float(x["esito"]))}' if x.get("esito") is not None else
                      "chiusa" if x.get("chiusa") else f'in corso · {euro_s(float(x.get("upl") or 0))}')
         quando = f"{pd.Timestamp(x['ora']):%d/%m}" if x.get("ora") else ""
-        with st.container(key=f"lez_{re.sub(r'[^A-Za-z0-9]', '', str(x['id']))}"):
+        k = re.sub(r'[^A-Za-z0-9]', '', str(x['id']))
+        with st.container(key=f"lez_{k}"):
             st.markdown(f'<div class="lezc">{logo(x.get("nome") or "")}<div class="r-c"><div class="r-t">{x.get("nome")}</div>'
                         f'<div class="r-s">{quando} · {stato_txt}</div></div><span class="go">Impara ›</span></div>', unsafe_allow_html=True)
-            st.button("Apri", key=f"apri_{re.sub(r'[^A-Za-z0-9]', '', str(x['id']))}", on_click=apri_lezione, args=(x["id"],))
+            st.button("Apri", key=f"apri_{k}", on_click=lambda i=x["id"]: (apri_lezione(i), ss.update(pagina="home", barra="home")))
 
-    sezione("Operazioni aperte", str(len(pos)))
-    if not pos:
-        card('<div class="txt">Nessuna operazione aperta. Il bot entra quando un semaforo diventa verde.</div>')
-    else:
-        for p in pos:
-            upl = float(p.get("upl") or 0)
-            liv, sl, tp_ = float(p.get("livello") or 0), float(p.get("stop") or 0), float(p.get("tp") or 0)
-            ora_p = float(p.get("bid") or liv)
-            st.markdown(f'<div class="op"><div class="riga" style="border:none;padding:0">{logo(p.get("nome") or "")}<div class="r-c">'
-                        f'<div class="r-t">{p.get("nome")}</div><div class="r-s">{quote(float(p.get("size") or 0))} a {prezzo(liv)} · ora {prezzo(ora_p)}</div></div>'
-                        f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div></div></div>'
-                        f'{barra_livelli(sl, tp_, liv, ora_p)}</div>', unsafe_allow_html=True)
-        professore("barra", """
-La barra va dallo **stop loss** (a sinistra, rosso) al **take profit** (a destra, verde). La lineetta è il prezzo d'**ingresso**,
-il **pallino** è il prezzo di adesso. Più il pallino va a destra, più l'operazione si avvicina a incassare;
-se arriva in fondo a sinistra, lo stop la chiude con la perdita decisa all'inizio.
-""", "Come si legge la barra")
 
-    # le operazioni aperte a mano dall'utente (il bot non le tocca)
-    manuali = (m or {}).get("posizioni_manuali") or []
-    if manuali:
-        sezione("Le tue operazioni", f"{len(manuali)} aperte da te")
-        for p in manuali:
-            upl = float(p.get("upl") or 0)
-            liv, sl, tp_ = float(p.get("livello") or 0), float(p.get("stop") or 0), float(p.get("tp") or 0)
-            ora_p = float(p.get("bid") or liv)
-            avviso = ("" if sl and tp_ else f'<div class="warn">⚠️ Manca {"lo stop loss" if not sl else "il take profit"}: '
-                      'impostalo subito (Impara → Guide pratiche).</div>')
-            st.markdown(f'<div class="op"><div class="riga" style="border:none;padding:0">{logo(p.get("nome") or "")}<div class="r-c">'
-                        f'<div class="r-t">{p.get("nome")}</div><div class="r-s">tua · {quote(float(p.get("size") or 0))} a {prezzo(liv)}</div></div>'
-                        f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div></div></div>'
-                        f'{barra_livelli(sl, tp_, liv, ora_p)}{avviso}</div>', unsafe_allow_html=True)
-
-    # confronto con e senza CFD: le commissioni notturne pagate finora
+def blocco_costi(m: dict | None):
+    c = conti_conto(m)
     cn = (m or {}).get("costi_notte") or {}
-    if cn.get("dal") is not None or cn.get("totale"):
-        costo = abs(float(cn.get("totale") or 0))
-        senza = diff + costo
-        peggiori = sorted((cn.get("per_strumento") or {}).items(), key=lambda x: x[1])[:3]
-        sezione("Con e senza CFD", f"dal {pd.Timestamp(cn['dal']):%d/%m}" if cn.get("dal") else "")
-        card(f'<div class="griglia2" style="margin:0"><div class="mini"><div class="k">Con i CFD (com\'è)</div>'
-             f'<div class="v" style="color:{T["su"] if diff >= 0 else T["giu"]}">{euro_s(diff)}</div><div class="s">risultato del bot</div></div>'
-             f'<div class="mini"><div class="k">Con ETF / azioni vere</div><div class="v" style="color:{T["su"] if senza >= 0 else T["giu"]}">'
-             f'{euro_s(senza)}</div><div class="s">senza commissioni notturne</div></div></div>'
-             f'<div class="txt" style="margin-top:8px">Commissioni notturne pagate: <b>{num(costo)} €</b>'
-             + (" · le più care: " + ", ".join(f"{n} {num(abs(v))} €" for n, v in peggiori) if peggiori else "") + '</div>'
-             '<div class="nota">Con un CFD le posizioni sono comprate "a prestito" e ogni notte si pagano gli interessi; '
-             'con ETF o azioni vere no. Le tasse sui guadagni (26%) qui non sono contate.</div>')
-        professore("cfd", """
-- **CFD** (quello che usa Capital.com): non compri davvero l'azione, scommetti sul suo prezzo con soldi "prestati" dal broker.
-  Ogni notte in cui la posizione resta aperta paghi gli interessi su quel prestito: circa il **9% l'anno** del valore.
-- **ETF / azioni vere**: i soldi sono tuoi, niente prestito e quindi niente commissioni notturne.
-- La casella di destra mostra il risultato del bot **come se** avesse usato titoli veri. Più la differenza cresce,
-  più i CFD ti stanno costando. Per le strategie lente (trend mensile) la differenza diventa grande.
-""", "Che differenza c'è tra CFD e azioni vere?")
+    costo = abs(float(cn.get("totale") or 0))
+    senza = c["diff"] + costo
+    peggiori = sorted((cn.get("per_strumento") or {}).items(), key=lambda x: x[1])[:3]
+    card(f'<div class="griglia2" style="margin:0"><div class="mini"><div class="k">Con i CFD (com\'è)</div>'
+         f'<div class="v" style="color:{T["su"] if c["diff"] >= 0 else T["giu"]}">{euro_s(c["diff"])}</div><div class="s">risultato del bot</div></div>'
+         f'<div class="mini"><div class="k">Con ETF / azioni vere</div><div class="v" style="color:{T["su"] if senza >= 0 else T["giu"]}">'
+         f'{euro_s(senza)}</div><div class="s">senza commissioni notturne</div></div></div>'
+         f'<div class="txt" style="margin-top:8px">Commissioni notturne pagate{" dal " + pd.Timestamp(cn["dal"]).strftime("%d/%m") if cn.get("dal") else ""}: '
+         f'<b>{num(costo)} €</b>' + (" · le più care: " + ", ".join(f"{n} {num(abs(v))} €" for n, v in peggiori) if peggiori else "") + '</div>'
+         '<div class="nota">Con un CFD le posizioni sono comprate "a prestito" e ogni notte si pagano gli interessi (circa il 9% '
+         'l\'anno); con ETF o azioni vere no. Le tasse sui guadagni (26%) qui non sono contate.</div>')
 
-    # trend mensile: il portafoglio lento
+
+def blocco_trend(m: dict | None):
     tr, pt = (m or {}).get("trend") or {}, (m or {}).get("posizioni_trend") or []
-    if PIANO.get("trend_mensile", {}).get("attivo"):
-        upl = sum(float(p.get("upl") or 0) for p in pt)
-        sezione("Trend mensile", f"{len(pt)} mercati · si ribilancia a inizio mese")
-        if not pt:
-            card('<div class="txt">Al primo giro il bot compra i mercati in trend da 6 mesi con i '
-                 f'{num(float(PIANO["trend_mensile"].get("capitale", 0)), 0)} € dedicati, poi li rivede una volta al mese.</div>')
-        else:
-            pesi = tr.get("obiettivo") or {}
-            nomi = {t: n for n, (t, _) in MERCATI.items()}
-            top = sorted(pesi.items(), key=lambda x: -x[1])[:5]
-            card(f'<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t">Risultato in corso</span>'
-                 f'<span class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</span></div>'
-                 '<div class="chips" style="margin-top:8px">' + "".join(f'<span class="chip">{nomi.get(t, t)} {w * 100:.0f}%</span>' for t, w in top)
-                 + '</div>' + (f'<div class="warn">{sum(1 for p in pt if not p.get("stop") or not p.get("tp"))} posizioni ancora senza '
-                               'stop o take profit: il bot li mette al prossimo giro.</div>'
-                               if any(not p.get("stop") or not p.get("tp") for p in pt if "stop" in p) else '')
-                 + '<div class="nota">Esperimento sul Demo: con i CFD si pagano le commissioni notturne, '
-                 'con ETF o azioni vere no.</div>')
-        professore("trend", """
-- **Cosa fa**: il primo giorno di ogni mese guarda quanto è salito ogni mercato negli **ultimi 6 mesi**. Tiene solo quelli in salita.
-- **Le percentuali** nelle etichette sono la parte dei 50.000 € messa su quel mercato: di più sui mercati **calmi**,
-  di meno su quelli **agitati** (cripto, gas…), così ognuno pesa sul rischio più o meno allo stesso modo.
-- **Quando esce**: a inizio mese se il trend si è girato, oppure prima se tocca lo **stop** (paracadute) o il **take profit**.
-- **Perché**: nei test su 10 anni è stata l'unica idea con un vantaggio solido (con ETF veri circa +10-12% l'anno,
-  con discese intorno al −20%). Con i CFD le commissioni notturne se ne mangiano quasi tutto.
-""", "Come funziona il trend mensile")
-
-    decisioni = list(reversed((m or {}).get("decisioni") or []))[:8]
-    sezione("Attività", "le decisioni del bot")
-    professore("attivita", """
-✅ operazione aperta · 🏁 chiusa (stop o take profit) · ❌ chiusa in perdita · ⏸️ segnale visto ma non aperto (il motivo è scritto accanto)
-· 🔬 semaforo verde solo studiato · ⏳ chiusa per tempo scaduto · 📅 ribilanciamento del trend · 🌩️ mercati in tensione · ⛔ limite di perdita raggiunto
-""", "Cosa vogliono dire le icone")
-    if not decisioni:
-        card('<div class="txt">Qui vedrai ogni decisione del bot: segnali visti, operazioni aperte o saltate, e il motivo.</div>')
-    else:
-        righe = ""
-        for d in decisioni:
-            t = pd.Timestamp(d["ora"])
-            righe += (f'<div class="riga"><div class="logo" style="background:var(--surf2);color:var(--testo);font-size:1rem">'
-                      f'{d.get("icona", "•")}</div><div class="r-c"><div class="r-t">{d["mercato"]}</div>'
-                      f'<div class="r-s" style="white-space:normal">{d["decisione"]} · {d["motivo"]}</div></div>'
-                      f'<div class="r-d"><div class="r-s">{t:%d/%m}</div><div class="r-s">{t:%H:%M}</div></div></div>')
-        st.markdown(f'<div class="lista-card">{righe}</div>', unsafe_allow_html=True)
+    upl = sum(float(p.get("upl") or 0) for p in pt)
+    pesi = tr.get("obiettivo") or {}
+    nomi = {t: n for n, (t, _) in MERCATI.items()}
+    top = sorted(pesi.items(), key=lambda x: -x[1])[:8]
+    card(f'<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t">{len(pt)} mercati · in corso</span>'
+         f'<span class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</span></div>'
+         '<div class="chips" style="margin-top:8px">' + "".join(f'<span class="chip">{nomi.get(t, t)} {w * 100:.0f}%</span>' for t, w in top)
+         + '</div><div class="txt" style="margin-top:8px">Il primo giorno di ogni mese il bot tiene i mercati che salgono da 6 mesi '
+         f'(con {num(float(PIANO.get("trend_mensile", {}).get("capitale", 0)), 0)} € dedicati), di più su quelli calmi e di meno su quelli '
+         'agitati. Esce a inizio mese se il trend si gira, o prima se tocca stop o take profit.</div>')
 
 
 # ==============================================================================
@@ -1228,30 +1144,26 @@ def schermata_mercati():
     if not righe:
         st.error("Non riesco a scaricare i prezzi in questo momento. Riprova tra qualche minuto.")
         return
-    with st.form("cerca", border=False):
-        sim = st.text_input("Cerca un altro simbolo", placeholder="Cerca un simbolo: ENI.MI, TSLA, ETH-USD…", label_visibility="collapsed")
-        if st.form_submit_button("Analizza", icon=":material/search:", width="stretch") and sim.strip():
-            ss.aperto = (sim.strip().upper(), sim.strip().upper())
-            st.rerun()
     n = {c: sum(r["colore"] == c for r in righe) for c in SEMAFORO}
-    st.markdown('<div class="griglia2" style="grid-template-columns:repeat(3,1fr)">' + "".join(
-        f'<div class="mini"><div class="k">{lab}</div><div class="v" style="color:{SEMAFORO[c]}">{n[c]}</div></div>'
-        for c, lab in (("VERDE", "🟢 Verdi"), ("GIALLO", "🟡 Gialli"), ("ROSSO", "🔴 Rossi"))) + "</div>", unsafe_allow_html=True)
+    st.markdown('<div class="conta">' + "".join(f'<span><i style="background:{SEMAFORO[c]}"></i>{n[c]} {lab}</span>'
+                                                for c, lab in (("VERDE", "verdi"), ("GIALLO", "gialli"), ("ROSSO", "rossi"))) + "</div>",
+                unsafe_allow_html=True)
+    # le occasioni del giorno, da scorrere col dito
+    righe_m = sorted(righe, key=lambda r_: ({"VERDE": 0, "GIALLO": 1, "ROSSO": 2}[r_["colore"]], -abs(r_["var"])))[:10]
+    with st.container(key="carosello", horizontal=True, wrap=False):
+        for r_ in righe_m:
+            k = re.sub(r"[^A-Za-z0-9]", "", r_["ticker"])
+            with st.container(key=f"tap_c{k}"):
+                su = r_["var"] >= 0
+                st.markdown(f'<div class="tile" style="--c:{SEMAFORO[r_["colore"]]}">{logo(r_["nome"], SEMAFORO[r_["colore"]])}'
+                            f'<div class="tn">{r_["nome"]}</div>{spark(r_["spark"], 116, 34)}'
+                            f'<div class="tp">{prezzo(r_["close"])}</div><div class="tv" style="color:{T["su"] if su else T["giu"]}">'
+                            f'{"+" if su else "−"}{num(abs(r_["var"]))}%</div></div>', unsafe_allow_html=True)
+                st.button(r_["nome"], key=f"btn_c{k}", on_click=vai, args=("mercati", (r_["nome"], r_["ticker"])))
     filtro = st.pills("Categoria", ["Tutti", "Indici", "Azioni", "Materie prime", "Valute", "Cripto"], default="Tutti",
                       key="cat", label_visibility="collapsed") or "Tutti"
     ordine = {"VERDE": 0, "GIALLO": 1, "ROSSO": 2}
     vis = sorted([r for r in righe if filtro == "Tutti" or r["cat"] == filtro], key=lambda r: (ordine[r["colore"]], r["nome"]))
-    st.markdown('<div class="avviso" style="--c:var(--acc)"><span class="ic">🤖</span><div class="txt"><b>Vuoi aprire un\'operazione?</b> '
-                'Tocca un mercato: il bot ti dice se è buona oggi e come impostarla su Capital.com, con stop e take profit.</div></div>',
-                unsafe_allow_html=True)
-    professore("lista", """
-- **Pallino sul logo** = semaforo del mercato: 🟢 verde = occasione di acquisto secondo le regole, 🟡 giallo = aspettare,
-  🔴 rosso = trend negativo, non si compra.
-- **RSI** = quanto il prezzo è "tirato": sotto 30 è sceso tanto, sopra 70 è salito tanto. Le occasioni migliori sono tra 30 e 45
-  quando il trend è positivo.
-- **Mini grafico** = ultimi 60 giorni (verde se sale, rosso se scende). A destra il prezzo e la variazione di oggi.
-- Tocca un mercato per vedere grafico, tutor, stop loss consigliato e i passi su Capital.com.
-""", "Come si legge questa lista")
     with st.container(key="lista_mercati"):
         for r in vis:
             k = re.sub(r"[^A-Za-z0-9]", "", r["ticker"])
@@ -1263,6 +1175,11 @@ def schermata_mercati():
                             f'<div class="r-v" style="color:{T["su"] if su else T["giu"]}">{"+" if su else "−"}{num(abs(r["var"]))}%</div></div></div>',
                             unsafe_allow_html=True)
                 st.button(r["nome"], key=f"btn_{k}", on_click=vai, args=("mercati", (r["nome"], r["ticker"])))
+    with st.form("cerca", border=False):
+        sim = st.text_input("Cerca un altro simbolo", placeholder="Cerca un simbolo: ENI.MI, TSLA, ETH-USD…", label_visibility="collapsed")
+        if st.form_submit_button("Analizza", icon=":material/search:", width="stretch") and sim.strip():
+            ss.aperto = (sim.strip().upper(), sim.strip().upper())
+            st.rerun()
 
 
 @st.dialog("Conferma l'operazione")
@@ -1531,9 +1448,11 @@ def schermata_chat():
     m, ric = memoria(), memoria("ricerca_esito.json")
     etichetta, col, frase = stato_bot(m, ric)
     occhi = occhi_bot(m, ric)
-    st.markdown(f'<div class="chat-hero">{robot(96, occhi)}<div class="top h1" style="font-size:1.25rem;font-weight:800;color:var(--testo)">'
-                f'Sentinella</div><div class="nota"><span class="dot" style="background:{col}"></span> {etichetta} · '
-                f'risponde con i dati veri del bot</div></div>', unsafe_allow_html=True)
+    blocco_bot(m, ric)
+    vista_bot = st.segmented_control("Bot", ["Chat", "Attività"], default="Chat", required=True, key="bot_vista",
+                                     label_visibility="collapsed", width="stretch")
+    if vista_bot == "Attività":
+        return blocco_attivita(m)
     if not ss.chat:
         ss.chat = [("bot", f"Ciao! 👋 Sono Sentinella, il tuo bot di trading. {frase}<br>"
                            "Chiedimi pure qualcosa, oppure tocca uno dei suggerimenti.")]
@@ -1695,37 +1614,18 @@ la foto) che coprono la barra delle sezioni. Anche i link nei messaggi Telegram 
 
 
 def schermata_impara():
-    testata("Impara", f'<span class="pill">{len(LEZIONI) + len(LEZIONI_DUBBI) + len(GUIDE)} lezioni</span>')
-    st.markdown(f'<div class="bot-card" style="margin-top:0">{robot(44)}<div class="txt">Lezioni brevi, una alla volta. '
-                'Sono le stesse regole che seguo io quando opero. Se hai un dubbio, chiedimelo in <b>chat</b>.</div></div>',
-                unsafe_allow_html=True)
-    vista = st.segmented_control("Tipo", ["Le basi", "I tuoi dubbi", "Guide pratiche"], default="Le basi", required=True,
+    testata("Impara")
+    vista = st.segmented_control("Tipo", ["Dal vivo", "Le basi", "Dubbi", "Guide"], default="Dal vivo", required=True,
                                  key="impara_vista", label_visibility="collapsed", width="stretch")
+    if vista == "Dal vivo":
+        st.markdown('<div class="nota" style="margin:2px 2px 8px">Ogni operazione del bot spiegata passo per passo: perché adesso, '
+                    'dove sta lo stop, quanto ha comprato, dove incassa.</div>', unsafe_allow_html=True)
+        return blocco_lezioni(memoria())
+    vista = {"Dubbi": "I tuoi dubbi", "Guide": "Guide pratiche"}.get(vista, vista)
     elenco = {"Le basi": LEZIONI, "I tuoi dubbi": LEZIONI_DUBBI, "Guide pratiche": GUIDE}[vista]
     for i, (icona, titolo, testo) in enumerate(elenco, 1):
         with st.expander(f":material/{icona}: {i}. {titolo}"):
             st.markdown(testo)
-    sezione("Calcolatrice della posizione")
-    with st.container(border=True):
-        c1, c2 = st.columns(2)
-        def leggi(testo: str) -> float:
-            try:
-                return float(testo.replace(".", "").replace(",", ".") if "," in testo else testo)
-            except ValueError:
-                return 0.0
-        entrata = leggi(c1.text_input("Prezzo di entrata", "50,00"))
-        stop = leggi(c2.text_input("Stop loss", "48,00"))
-        if entrata <= 0 or stop <= 0:
-            st.error("Scrivi i prezzi con i numeri, per esempio 50,25.")
-            return
-        if stop >= entrata:
-            st.error("Per un acquisto lo stop deve stare sotto l'entrata.")
-        else:
-            dist = entrata - stop
-            q = min(ss.capitale * ss.rischio / 100 / dist, ss.capitale / entrata)
-            st.markdown(f'<div class="txt">Con {num(ss.capitale, 0)} € e rischio {pct(ss.rischio)}%: compri <b>{quote(q)}</b> quote, '
-                        f'take profit a <b>{prezzo(entrata + 2 * dist)}</b>. Se va male perdi circa <b>{num(q * dist)} €</b>, '
-                        f'se va bene guadagni circa <b>{num(q * dist * 2)} €</b>.</div>', unsafe_allow_html=True)
 
 
 # ==============================================================================
@@ -1734,9 +1634,19 @@ def schermata_impara():
 def schermata_altro():
     testata("Altro")
     ric = memoria("ricerca_esito.json")
-    vista = st.segmented_control("Sezione", ["Piano", "Ricerca", "Backtest", "Opzioni"], default="Piano", required=True,
+    vista = st.segmented_control("Sezione", ["Piano", "Trend", "Costi", "Ricerca", "Opzioni"], default="Piano", required=True,
                                  key="altro_vista", label_visibility="collapsed", width="stretch")
+    if vista == "Trend":
+        return blocco_trend(memoria())
+    if vista == "Costi":
+        return blocco_costi(memoria())
+
     P = PIANO
+    if vista == "Ricerca":
+        sub = st.pills("Ricerca", ["Esito della ricerca", "Verifica sul passato"], default="Esito della ricerca",
+                       key="ric_sub", label_visibility="collapsed") or "Esito della ricerca"
+        if sub == "Verifica sul passato":
+            vista = "Backtest"
     if vista == "Piano":
         cap = float(P.get("capitale", 0))
         voci = [("Capitale", f"{num(cap, 0)} €", "Palestra sul Demo" if P.get("palestra") else "il piano"),
