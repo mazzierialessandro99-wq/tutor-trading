@@ -62,7 +62,15 @@ st.markdown("""
 html, body, .stApp, button, input, textarea, p, div, span, li {font-family: 'Inter', system-ui, sans-serif;}
 .stApp {background: var(--bg);}
 [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {display: none;}
-.block-container {padding: 1rem 1rem 3rem; max-width: 560px;}
+.block-container {padding: .6rem clamp(12px, 4vw, 20px) 3rem !important; max-width: 560px;}
+html {font-size: clamp(14px, 3.9vw, 16px);}
+.top h1 {font-size: clamp(1.3rem, 6.4vw, 1.6rem) !important;}
+.kv {font-size: clamp(.9rem, 4.2vw, 1.05rem) !important;}
+.kpi {gap: clamp(6px, 2vw, 10px) !important;}
+.kpi > div {padding: clamp(9px, 2.6vw, 12px) !important; min-width: 0;}
+.st-key-carosello {margin: 0 calc(-1 * clamp(12px, 4vw, 20px)) !important; padding-left: clamp(12px, 4vw, 20px) !important;
+   padding-right: clamp(12px, 4vw, 20px) !important;}
+.st-key-carosello > div {flex: 0 0 clamp(124px, 36vw, 150px) !important; width: clamp(124px, 36vw, 150px) !important;}
 p, li {line-height: 1.5;}
 
 /* barra di navigazione in basso, come un'app */
@@ -206,7 +214,7 @@ p, li {line-height: 1.5;}
    padding: 2px 4px !important; min-height: 0 !important;}
 .st-key-pager [data-testid="stButton"] button p {font-size: .78rem !important; color: var(--muto) !important; font-weight: 600 !important;
    font-family: 'Space Grotesk', sans-serif !important; letter-spacing: .02em;}
-.st-key-pager {position: relative; justify-content: space-between !important; min-height: 30px;}
+.st-key-pager {position: relative; justify-content: space-between !important; min-height: 30px; margin-top: -4px !important;}
 .st-key-pager [data-testid="stElementContainer"]:has(.puntini-nav) {position: absolute !important; left: 50%; top: 50%;
    transform: translate(-50%, -50%); width: auto !important;}
 .st-key-pag_succ {margin-left: auto !important;}
@@ -682,7 +690,9 @@ body{{background:transparent}}
 @keyframes in{{from{{opacity:0;transform:translateY(14px) scale(.98)}}to{{opacity:1;transform:none}}}}
 .k{{font-size:13px;color:{testo2};display:flex;justify-content:space-between;align-items:center;position:relative}}
 .chip{{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:{T['testo']}}}
-.n{{font-size:46px;font-weight:700;letter-spacing:-2px;margin:6px 0 2px;position:relative;font-family:'Space Grotesk',Inter,sans-serif}}
+.n{{font-size:clamp(34px,11.5vw,46px);font-weight:700;letter-spacing:-2px;margin:6px 0 2px;position:relative;font-family:'Space Grotesk',Inter,sans-serif}}
+.n small{{font-size:clamp(17px,5.5vw,22px)!important}}
+.h{{padding:clamp(14px,4vw,18px) clamp(14px,4vw,18px) 8px!important}}
 .n small{{font-size:22px;color:{muto};font-weight:700}}
 .d{{font-size:14px;font-weight:700;color:{col};position:relative}}
 .d span{{display:inline-block;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,{col} 18%,transparent);margin-left:6px}}
@@ -1753,7 +1763,7 @@ with st.container(key="navbar"):
 # scorri col dito a destra / sinistra per cambiare scheda (come le app moderne)
 components.html("""<script>
 const d = window.parent.document;
-if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, t0 = 0, ok = true;
+if (!d.__ttSwipe && !navigator.userAgent.includes('TutorTradingApp')) { d.__ttSwipe = true; let x0 = null, y0 = null, t0 = 0, ok = true;
   d.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
     ok = !e.target.closest('.st-key-carosello, .js-plotly-plot, .st-key-navbar, input, textarea, [data-baseweb="slider"]'); }, {passive: true});
   d.addEventListener('touchend', e => { if (x0 === null || !ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;

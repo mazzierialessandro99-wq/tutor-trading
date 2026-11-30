@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -26,6 +28,12 @@ public class MainActivity extends Activity {
       + "document.querySelectorAll('a[href*=\"streamlit.io\"]').forEach(function(a){var e=a;for(var i=0;i<4&&e.parentElement;i++){"
       + "if(getComputedStyle(e).position==='fixed'){e.style.display='none';break;}e=e.parentElement;}});})();";
 
+    private static final String SCORRI =
+        "(function(dir,x,y){var docs=[document];document.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument)}catch(e){}});"
+      + "for(var k=0;k<docs.length;k++){var d=docs[k];var b=[].slice.call(d.querySelectorAll('.st-key-navbar button'));if(!b.length)continue;"
+      + "var el=d.elementFromPoint(x,y);if(el&&el.closest&&el.closest('.st-key-carosello,.js-plotly-plot,input,textarea,[data-baseweb=\"slider\"]'))return;"
+      + "var i=-1;for(var n=0;n<b.length;n++){if(b[n].getAttribute('aria-checked')==='true')i=n;}var j=i+dir;if(j>=0&&j<b.length)b[j].click();return;}})(DIR,PX,PY);";
+
     private WebView web;
 
     @Override
@@ -37,7 +45,10 @@ public class MainActivity extends Activity {
         w.setJavaScriptEnabled(true);
         w.setDomStorageEnabled(true);
         w.setMediaPlaybackRequiresUserGesture(true);
-        w.setUserAgentString(w.getUserAgentString() + " TutorTradingApp/1.0");
+        w.setUserAgentString(w.getUserAgentString() + " TutorTradingApp/1.1");
+        w.setTextZoom(100);                 // il carattere grande di Android non deve sballare l'impaginazione
+        w.setUseWideViewPort(true);
+        w.setLoadWithOverviewMode(true);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -54,6 +65,21 @@ public class MainActivity extends Activity {
                 v.postDelayed(() -> v.evaluateJavascript(PULIZIA, null), 8000);
             }
         });
+        // scorrere col dito a destra/sinistra = scheda precedente/successiva
+        final float densita = getResources().getDisplayMetrics().density;
+        final GestureDetector gesti = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
+                if (a == null || b == null) return false;
+                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
+                if (Math.abs(dx) < 70 * densita || Math.abs(dx) < Math.abs(dy) * 1.6f || Math.abs(vx) < 500) return false;
+                String js = SCORRI.replace("DIR", dx < 0 ? "1" : "-1")
+                        .replace("PX", String.valueOf(a.getX() / densita)).replace("PY", String.valueOf(a.getY() / densita));
+                web.evaluateJavascript(js, null);
+                return false;
+            }
+        });
+        web.setOnTouchListener((v, ev) -> { gesti.onTouchEvent(ev); return false; });
         setContentView(web);
         if (stato != null) web.restoreState(stato); else web.loadUrl(URL);
     }
