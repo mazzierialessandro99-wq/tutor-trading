@@ -27,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -134,10 +137,6 @@ fun Opzioni() {
     val salvate = remember { Chiavi.leggi(ctx) }
     var api by remember { mutableStateOf("") }; var email by remember { mutableStateOf(salvate?.second ?: "") }; var pw by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    var scaricando by remember { mutableStateOf(false) }
-    var progresso by remember { mutableStateOf(0f) }
-    var dettaglio by remember { mutableStateOf("") }
-    var esito by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TitoloSezione("Capital.com (solo conto Demo)")
         Messaggio("Servono per aprire operazioni dall'app. Restano **cifrate solo su questo telefono** e l'app usa **solo il conto Demo**. " +
@@ -148,32 +147,56 @@ fun Opzioni() {
                           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(14.dp))
         OutlinedTextField(pw, { pw = it }, Modifier.fillMaxWidth(), label = { Text("Password della chiave") }, singleLine = true,
                           visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(14.dp))
-        Button({ if (api.isNotBlank() && email.isNotBlank() && pw.isNotBlank()) { Chiavi.salva(ctx, api, email, pw); esito = "✅ Chiavi di Capital.com salvate." }
-                 else esito = "Compila tutti e tre i campi." }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
-               colors = ButtonDefaults.buttonColors(containerColor = c.acc)) { Text("Salva chiavi Capital.com", color = c.bg) }
+        var collego by remember { mutableStateOf(false) }
+        var collegamento by remember { mutableStateOf("") }
+        fun prova(a: String, e: String, p: String, salva: Boolean) {
+            collego = true; collegamento = "Mi collego a Capital.com…"
+            scope.launch {
+                collegamento = try {
+                    val br = CapitalDemo(a.trim(), e.trim(), p)
+                    br.accedi()
+                    val (saldo, valuta) = br.conto()
+                    if (salva) { Chiavi.salva(ctx, a.trim(), e.trim(), p); api = ""; pw = "" }
+                    "✅ Collegato al conto Demo · saldo ${num(saldo, 2)} ${if (valuta == "EUR") "€" else valuta}"
+                } catch (ex: Exception) {
+                    "❌ Collegamento non riuscito: ${ex.message?.take(140)}" + if (salva) "\nLe chiavi NON sono state salvate: controllale e riprova." else ""
+                }
+                collego = false
+            }
+        }
+        Button({ if (api.isNotBlank() && email.isNotBlank() && pw.isNotBlank()) prova(api, email, pw, true)
+                 else collegamento = "Compila tutti e tre i campi." }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
+               enabled = !collego, colors = ButtonDefaults.buttonColors(containerColor = c.acc)) {
+            Text(if (collego) "Mi collego…" else "Salva e collega", color = c.bg)
+        }
+        if (salvate != null && api.isBlank()) Text("Prova il collegamento con le chiavi salvate", style = Testo.piccolo, color = c.acc,
+            modifier = Modifier.clickable(enabled = !collego) { Chiavi.leggi(ctx)?.let { (a, e, p) -> prova(a, e, p, false) } }.padding(4.dp))
+        if (collegamento.isNotEmpty()) Text(collegamento, style = Testo.corpo, color = if (collegamento.startsWith("✅")) c.su else c.testo2)
         TitoloSezione("IA del telefono (domande complesse)")
         val pronta = IALocale.pronta(ctx)
         Messaggio("Un piccolo modello di intelligenza artificiale **open source che gira dentro il telefono**: niente abbonamenti né chiavi. " +
-                  "Prima di rispondere cerca online (notizie, Wikipedia) e usa i dati veri del bot. Si scarica **una volta sola**, circa **1-1,5 GB**: " +
+                  "Prima di rispondere cerca online (notizie, Wikipedia) e usa i dati veri del bot. Si scarica **una volta sola**, circa **1,6 GB** (o 0,5 GB la leggera), ora scaricata a pezzi in parallelo: " +
                   "meglio col Wi-Fi. È più semplice di un'IA da computer: per domande difficili può sbagliare, quindi controlla sempre." +
                   (if (pronta) "\n✅ Installata: **${IALocale.nome(ctx) ?: "modello"}**." else ""))
-        if (scaricando) {
-            LinearProgressIndicator(progress = { progresso }, modifier = Modifier.fillMaxWidth().height(6.dp), color = c.acc)
-            Text(dettaglio, style = Testo.piccolo, color = c.muto)
-        } else Button({
-            scaricando = true; esito = ""
-            scope.launch {
-                try { IALocale.scarica(ctx) { p, d -> progresso = p; dettaglio = d }; esito = "✅ IA installata. Prova a farle una domanda nella scheda Bot." }
-                catch (e: Exception) { esito = "❌ Download non riuscito: ${e.message?.take(120)}" }
-                scaricando = false
+        val dl = IALocale.download
+        val vista = LocalView.current
+        DisposableEffect(dl.attivo) { vista.keepScreenOn = dl.attivo; onDispose { vista.keepScreenOn = false } }
+        if (dl.attivo) {
+            LinearProgressIndicator(progress = { dl.progresso }, modifier = Modifier.fillMaxWidth().height(6.dp), color = c.acc)
+            Text(dl.dettaglio, style = Testo.piccolo, color = c.muto)
+            Text("Puoi cambiare scheda: il download continua. Tieni l'app aperta e il Wi-Fi acceso.", style = Testo.piccolo, color = c.muto)
+        } else {
+            Button({ IALocale.avviaDownload(ctx, leggera = false) }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
+                   colors = ButtonDefaults.buttonColors(containerColor = c.acc2)) {
+                Text(if (pronta) "Riscarica l'IA completa (~1,6 GB)" else "Scarica l'IA completa (~1,6 GB)", color = c.bg)
             }
-        }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = c.acc2)) {
-            Text(if (pronta) "Riscarica l'IA" else "Scarica l'IA (una volta sola)", color = c.bg)
+            Text("Oppure la versione leggera (~0,5 GB): si scarica in un terzo del tempo, ma ragiona peggio.", style = Testo.piccolo, color = c.acc,
+                 modifier = Modifier.clickable { IALocale.avviaDownload(ctx, leggera = true) }.padding(4.dp))
         }
-        if (esito.isNotEmpty()) Text(esito, style = Testo.corpo, color = c.acc)
+        if (dl.esito.isNotEmpty()) Text(dl.esito, style = Testo.corpo, color = c.acc)
         TitoloSezione("Bot su Telegram")
         Messaggio("**/stato** · **/resoconto** · **/stop** (non apre nuove operazioni) · **/riprendi**")
-        Text("Tutor Trading 3.2 · app nativa · scopo didattico, non è consulenza finanziaria", style = Testo.piccolo, color = c.muto,
+        Text("Tutor Trading 3.3 · app nativa · scopo didattico, non è consulenza finanziaria", style = Testo.piccolo, color = c.muto,
              modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     }
 }

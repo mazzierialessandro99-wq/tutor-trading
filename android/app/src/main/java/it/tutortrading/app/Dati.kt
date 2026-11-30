@@ -19,7 +19,7 @@ suspend fun scarica(url: String, intestazioni: Map<String, String> = emptyMap())
     val c = URL(url).openConnection() as HttpURLConnection
     c.connectTimeout = 15000
     c.readTimeout = 20000
-    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TutorTradingApp/3.2")
+    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TutorTradingApp/3.3")
     intestazioni.forEach { (k, v) -> c.setRequestProperty(k, v) }
     try {
         val codice = c.responseCode

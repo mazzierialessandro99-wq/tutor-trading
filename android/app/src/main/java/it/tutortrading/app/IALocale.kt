@@ -2,7 +2,22 @@ package it.tutortrading.app
 
 import android.content.Context
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import android.os.PowerManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.RandomAccessFile
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -26,42 +41,156 @@ object IALocale {
     fun pronta(ctx: Context) = file(ctx).let { it.exists() && it.length() > 50_000_000 }
     fun nome(ctx: Context) = ctx.getSharedPreferences("ia", Context.MODE_PRIVATE).getString("nome", null)
 
-    /** Cerca il file del modello migliore disponibile (preferisce quelli con più memoria di contesto) e lo scarica. */
-    suspend fun scarica(ctx: Context, avanzamento: (Float, String) -> Unit) = withContext(Dispatchers.IO) {
-        var scelto: Pair<String, String>? = null
-        for (repo in REPO) {
+    // ---- download: in parallelo, a pezzi, riprende da dove si era fermato, continua anche se cambi scheda ----
+    class Download(val attivo: Boolean = false, val progresso: Float = 0f, val dettaglio: String = "", val esito: String = "")
+    var download by mutableStateOf(Download())
+        private set
+    private val ambito = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private const val PEZZO = 8L shl 20          // 8 MB
+    private const val CONNESSIONI = 6
+
+    fun avviaDownload(ctx: Context, leggera: Boolean) {
+        if (download.attivo) return
+        val app = ctx.applicationContext
+        download = Download(true, 0f, "Cerco il modello…")
+        ambito.launch {
+            val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val blocco = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tutortrading:ia").apply { acquire(3 * 60 * 60 * 1000L) }
+            download = try {
+                scaricaModello(app, leggera) { p, d -> download = Download(true, p, d) }
+                Download(esito = "✅ IA installata. Prova a farle una domanda nella scheda Bot.")
+            } catch (e: Exception) {
+                Download(esito = "❌ Download interrotto: ${e.message?.take(120)}. Premi di nuovo: riparte da dove si era fermato.")
+            } finally { if (blocco.isHeld) blocco.release() }
+        }
+    }
+
+    private fun scegli(leggera: Boolean): Pair<String, String> {
+        val elenco = if (leggera) REPO.reversed() else REPO
+        for (repo in elenco) {
             try {
-                val j = JSONObject(scarica("https://huggingface.co/api/models/$repo"))
+                val j = JSONObject(scaricaTesto("https://huggingface.co/api/models/$repo"))
                 if (j.optString("gated", "false") !in listOf("false", "")) continue
                 val a = j.optJSONArray("siblings") ?: continue
-                val files = (0 until a.length()).map { a.getJSONObject(it).optString("rfilename") }.filter { it.endsWith(".task") }
+                val files = (0 until a.length()).map { a.getJSONObject(it).optString("rfilename") }
+                    .filter { it.endsWith(".task") && "web" !in it.lowercase() && "gpu" !in it.lowercase() }
                 fun punti(f: String) = (Regex("ekv(\\d+)").find(f)?.groupValues?.get(1)?.toIntOrNull() ?: 1024) +
-                    (if ("q8" in f) 500 else 0) - (if ("web" in f.lowercase() || "gpu" in f.lowercase()) 100000 else 0)
+                    (if ("q8" in f) 500 else 0) * (if (leggera) -1 else 1)
                 val f = files.maxByOrNull { punti(it) } ?: continue
-                scelto = repo to f; break
+                return repo to f
             } catch (e: Exception) { continue }
         }
-        val (repo, f) = scelto ?: throw RuntimeException("Non trovo un modello scaricabile in questo momento.")
-        val dest = file(ctx); val tmp = File(ctx.filesDir, "modello.part")
-        val c = URL("https://huggingface.co/$repo/resolve/main/$f").openConnection() as HttpURLConnection
+        throw RuntimeException("non trovo un modello scaricabile in questo momento")
+    }
+
+    private fun scaricaTesto(url: String): String {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 30000
+        return try { c.inputStream.bufferedReader().readText() } finally { c.disconnect() }
+    }
+
+    private fun apri(url: String, da: Long, a: Long): HttpURLConnection {
+        val c = URL(url).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = true; c.connectTimeout = 20000; c.readTimeout = 60000
-        val tot = c.contentLengthLong.takeIf { it > 0 } ?: 1_500_000_000L
-        c.inputStream.use { inp -> tmp.outputStream().use { out ->
-            val buf = ByteArray(1 shl 16); var letti = 0L; var n: Int; var ultimo = 0L
-            while (inp.read(buf).also { n = it } > 0) {
-                out.write(buf, 0, n); letti += n
-                if (letti - ultimo > 5_000_000) { ultimo = letti; avanzamento((letti.toFloat() / tot).coerceAtMost(1f), "${letti / 1_000_000} di ${tot / 1_000_000} MB") }
+        c.setRequestProperty("Range", "bytes=$da-$a")
+        return c
+    }
+
+    private suspend fun scaricaModello(ctx: Context, leggera: Boolean, avanzamento: (Float, String) -> Unit) = withContext(Dispatchers.IO) {
+        val pref = ctx.getSharedPreferences("ia", Context.MODE_PRIVATE)
+        // se c'è un download a metà dello stesso tipo, si riprende quello
+        val (repo, f) = pref.getString("parziale", null)?.split("|")?.takeIf { it.size == 3 && it[2] == leggera.toString() }?.let { it[0] to it[1] } ?: scegli(leggera)
+        pref.edit().putString("parziale", "$repo|$f|$leggera").apply()
+        val url = "https://huggingface.co/$repo/resolve/main/$f"
+        val dest = file(ctx); val tmp = File(ctx.filesDir, "modello.part"); val fatti = File(ctx.filesDir, "modello.pezzi")
+        // dimensione totale e supporto ai pezzi
+        val prova = apri(url, 0, 0)
+        val cr = prova.getHeaderField("Content-Range")
+        val totale = cr?.substringAfter("/")?.toLongOrNull() ?: prova.contentLengthLong
+        val aPezzi = prova.responseCode == 206 && totale > 0
+        prova.disconnect()
+        if (totale <= 0) throw RuntimeException("dimensione del file sconosciuta")
+        val mb = totale / 1_000_000
+        val inizio = System.currentTimeMillis()
+        if (!aPezzi) {
+            // il server non permette i pezzi: un solo flusso
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.instanceFollowRedirects = true; c.connectTimeout = 20000; c.readTimeout = 60000
+            c.inputStream.use { inp -> tmp.outputStream().use { out ->
+                val buf = ByteArray(1 shl 17); var letti = 0L; var n: Int; var ultimo = 0L
+                while (inp.read(buf).also { n = it } > 0) {
+                    out.write(buf, 0, n); letti += n
+                    if (letti - ultimo > 4_000_000) { ultimo = letti; avanzamento(letti.toFloat() / totale, testo(letti, totale, inizio, 0)) }
+                }
+            } }
+        } else {
+            val nPezzi = ((totale + PEZZO - 1) / PEZZO).toInt()
+            val gia = if (tmp.exists() && tmp.length() == totale && fatti.exists())
+                fatti.readLines().mapNotNull { it.toIntOrNull() }.toMutableSet() else mutableSetOf<Int>().also { fatti.delete() }
+            RandomAccessFile(tmp, "rw").use { it.setLength(totale) }
+            val daFare = (0 until nPezzi).filter { it !in gia }
+            val prossimo = AtomicInteger(0)
+            val letti = AtomicLong(gia.size.toLong() * PEZZO)
+            val base = letti.get()
+            val registro = Any()
+            coroutineScope {
+                val aggiorna = launch {
+                    while (isActive) { delay(700); avanzamento((letti.get().toFloat() / totale).coerceAtMost(1f), testo(letti.get(), totale, inizio, base)) }
+                }
+                (1..CONNESSIONI).map {
+                    async {
+                        RandomAccessFile(tmp, "rw").use { raf ->
+                            val buf = ByteArray(1 shl 17)
+                            while (true) {
+                                val k = prossimo.getAndIncrement()
+                                if (k >= daFare.size) break
+                                val pz = daFare[k]
+                                val da = pz * PEZZO; val a = minOf(totale, da + PEZZO) - 1
+                                var tentativo = 0
+                                while (true) {
+                                    var scritti = 0L
+                                    try {
+                                        val c = apri(url, da, a)
+                                        if (c.responseCode != 206) throw RuntimeException("risposta ${c.responseCode}")
+                                        c.inputStream.use { inp ->
+                                            var n: Int
+                                            while (inp.read(buf).also { n = it } > 0) {
+                                                synchronized(raf) { raf.seek(da + scritti); raf.write(buf, 0, n) }
+                                                scritti += n; letti.addAndGet(n.toLong())
+                                            }
+                                        }
+                                        c.disconnect()
+                                        if (scritti != a - da + 1) throw RuntimeException("pezzo incompleto")
+                                        synchronized(registro) { fatti.appendText("$pz\n") }
+                                        break
+                                    } catch (e: Exception) {
+                                        letti.addAndGet(-scritti)
+                                        if (++tentativo >= 6) throw e
+                                        delay(1500L * tentativo)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }.awaitAll()
+                aggiorna.cancel()
             }
-        } }
-        c.disconnect()
+        }
         if (dest.exists()) dest.delete()
-        tmp.renameTo(dest)
-        val nome = repo.substringAfter("/")
-        ctx.getSharedPreferences("ia", Context.MODE_PRIVATE).edit().putString("nome", nome).putString("file", f).apply()
+        tmp.renameTo(dest); fatti.delete()
+        pref.edit().putString("nome", repo.substringAfter("/")).putString("file", f).remove("parziale").apply()
         motore?.close(); motore = null
     }
 
-    fun cancella(ctx: Context) { motore?.close(); motore = null; file(ctx).delete() }
+    private fun testo(letti: Long, totale: Long, inizio: Long, base: Long): String {
+        val sec = (System.currentTimeMillis() - inizio) / 1000.0
+        val vel = if (sec > 1) (letti - base) / sec else 0.0
+        val resto = if (vel > 0) ((totale - letti) / vel).toLong() else -1
+        val tempo = when { resto < 0 -> ""; resto < 90 -> " · meno di 2 min"; resto < 3600 -> " · circa ${resto / 60} min"; else -> " · circa ${resto / 3600} h ${resto % 3600 / 60} min" }
+        return "${letti / 1_000_000} di ${totale / 1_000_000} MB · ${"%.1f".format(vel / 1_000_000)} MB/s$tempo"
+    }
+
+    fun cancella(ctx: Context) { motore?.close(); motore = null; file(ctx).delete(); download = Download() }
 
     private fun avvia(ctx: Context): LlmInference {
         motore?.let { return it }

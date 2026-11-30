@@ -67,6 +67,15 @@ class CapitalDemo(private val api: String, private val email: String, private va
         if (cst.isNullOrEmpty() || token.isNullOrEmpty()) throw CapitalErrore("Accesso non riuscito: controlla chiave API, email e password della chiave.")
     }
 
+    /** Saldo del conto (preferisce quello predefinito). */
+    suspend fun conto(): Pair<Double, String> {
+        val (d, _) = chiama("GET", "/accounts")
+        val a = d.optJSONArray("accounts") ?: throw CapitalErrore("Nessun conto trovato")
+        val lista = (0 until a.length()).map { a.getJSONObject(it) }
+        val c = lista.firstOrNull { it.optBoolean("preferred") } ?: lista.firstOrNull() ?: throw CapitalErrore("Nessun conto trovato")
+        return (c.optJSONObject("balance")?.optDouble("balance", 0.0) ?: 0.0) to c.optString("currency", "EUR")
+    }
+
     suspend fun strumento(epic: String): StrumentoCapital? = try {
         val (d, _) = chiama("GET", "/markets/$epic")
         val ins = d.getJSONObject("instrument"); val reg = d.optJSONObject("dealingRules") ?: JSONObject(); val snap = d.optJSONObject("snapshot") ?: JSONObject()
