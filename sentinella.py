@@ -357,6 +357,38 @@ def risultato_chiusura(broker, epic: str, aperta_iso: str) -> float | None:
         return None
 
 
+def aggiorna_costi_notte(broker, stato: dict):
+    """Somma le commissioni notturne dei CFD pagate dal bot (dallo storico movimenti di Capital.com), una sola volta
+    ciascuna. Serve al confronto "con e senza CFD": con ETF o azioni vere questo costo non ci sarebbe."""
+    cn = stato.setdefault("costi_notte", {"totale": 0.0, "visti": [], "per_strumento": {}, "dal": None})
+    tipi = stato.setdefault("tipi_movimenti", [])
+    try:
+        movimenti = broker.transazioni(7)
+    except Exception:
+        return
+    visti = set(cn["visti"])
+    for t in movimenti:
+        tipo = str(t.get("transactionType") or "")
+        if tipo and tipo not in tipi:
+            tipi.append(tipo)
+        if not any(k in tipo.upper() for k in ("SWAP", "OVERNIGHT", "FUNDING", "ROLLOVER")):
+            continue
+        chiave = str(t.get("reference") or "") + "|" + str(t.get("dateUtc") or t.get("date")) + "|" + \
+            str(t.get("instrumentName")) + "|" + str(t.get("size"))
+        if chiave in visti:
+            continue
+        try:
+            importo = float(str(t.get("size", "0")).replace(",", ""))
+        except ValueError:
+            continue
+        visti.add(chiave)
+        cn["totale"] = round(cn["totale"] + importo, 2)
+        nome = str(t.get("instrumentName"))
+        cn["per_strumento"][nome] = round(cn["per_strumento"].get(nome, 0.0) + importo, 2)
+        cn["dal"] = cn["dal"] or str(t.get("dateUtc") or t.get("date"))[:10]
+    cn["visti"] = list(visti)[-2000:]
+
+
 def statistiche(chiuse: list[dict]) -> dict:
     vals = [c["euro"] for c in chiuse if c.get("euro") is not None]
     vinte = [v for v in vals if v > 0]
@@ -632,6 +664,8 @@ def main():
                                     "Finché non si risolve ti mando solo gli avvisi; riprovo ogni 30 minuti.")
                     stato["avviso_collegamento"] = oggi
     auto_attivo = broker is not None and not stato.get("pausa")
+    if broker is not None and ora.minute < 20:          # una volta all'ora basta
+        aggiorna_costi_notte(broker, stato)
 
     # operazioni chiuse dall'ultimo giro (stop o take profit)
     if broker is not None:

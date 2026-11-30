@@ -557,6 +557,22 @@ def schermata_home():
                       f'<div class="r-s">tp {prezzo(float(p.get("tp") or 0))}</div></div></div>')
         st.markdown(f'<div class="lista-card">{righe}</div>', unsafe_allow_html=True)
 
+    # confronto con e senza CFD: le commissioni notturne pagate finora
+    cn = (m or {}).get("costi_notte") or {}
+    if cn.get("dal") is not None or cn.get("totale"):
+        costo = abs(float(cn.get("totale") or 0))
+        senza = diff + costo
+        peggiori = sorted((cn.get("per_strumento") or {}).items(), key=lambda x: x[1])[:3]
+        sezione("Con e senza CFD", f"dal {pd.Timestamp(cn['dal']):%d/%m}" if cn.get("dal") else "")
+        card(f'<div class="griglia2" style="margin:0"><div class="mini"><div class="k">Con i CFD (com\'è)</div>'
+             f'<div class="v" style="color:{T["su"] if diff >= 0 else T["giu"]}">{euro_s(diff)}</div><div class="s">risultato del bot</div></div>'
+             f'<div class="mini"><div class="k">Con ETF / azioni vere</div><div class="v" style="color:{T["su"] if senza >= 0 else T["giu"]}">'
+             f'{euro_s(senza)}</div><div class="s">senza commissioni notturne</div></div></div>'
+             f'<div class="txt" style="margin-top:8px">Commissioni notturne pagate: <b>{num(costo)} €</b>'
+             + (" · le più care: " + ", ".join(f"{n} {num(abs(v))} €" for n, v in peggiori) if peggiori else "") + '</div>'
+             '<div class="nota">Con un CFD le posizioni sono comprate "a prestito" e ogni notte si pagano gli interessi; '
+             'con ETF o azioni vere no. Le tasse sui guadagni (26%) qui non sono contate.</div>')
+
     # trend mensile: il portafoglio lento
     tr, pt = (m or {}).get("trend") or {}, (m or {}).get("posizioni_trend") or []
     if PIANO.get("trend_mensile", {}).get("attivo"):
