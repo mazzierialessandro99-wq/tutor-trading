@@ -578,8 +578,57 @@ def annota(stato: dict, ora: datetime, mercato: str, decisione: str, motivo: str
     stato["decisioni"] = stato["decisioni"][-150:]
 
 
+def correggi_manuale(broker, p: dict, info: dict, v: dict, cambio: float, capitale: float) -> tuple[list[str], float | None, float | None]:
+    """Sistema gli errori di impostazione di una TUA operazione (solo acquisti): stop mancante o troppo stretto,
+    take profit mancante o troppo vicino, rischio oltre il 2%. Non chiude e non cambia la quantità."""
+    fatti: list[str] = []
+    stop, tp = p.get("stop"), p.get("tp")
+    ingresso, bid, size = float(p.get("livello") or 0), float(p.get("bid") or 0), float(p.get("size") or 0)
+    if not ingresso or not bid or not size:
+        return fatti, stop, tp
+    atr = float(v["atr"]) * bid / float(v["close"])          # ATR nella scala dei prezzi di Capital.com
+    dec = 5 if bid < 10 else 2
+    stop = float(stop) if stop is not None else None
+    tp = float(tp) if tp is not None else None
+    nuovo_stop, nuovo_tp = stop, tp
+    rischio = lambda st: size * (ingresso - st) / cambio
+    if stop is None:
+        nuovo_stop = min(ingresso - L.STOP_ATR * atr, bid - atr)
+        fatti.append(f"ho messo lo <b>stop loss a {prezzo(nuovo_stop)}</b> (2 ATR): senza, un crollo non aveva freni")
+    elif ingresso - stop < atr and not info.get("fix_stretto"):
+        largo = ingresso - L.STOP_ATR * atr
+        if rischio(largo) <= capitale * .015:
+            nuovo_stop = largo
+            fatti.append(f"ho allargato lo <b>stop da {prezzo(stop)} a {prezzo(largo)}</b>: era dentro il movimento normale di un giorno")
+        info["fix_stretto"] = True
+    if nuovo_stop is not None and rischio(nuovo_stop) > capitale * .02 and not info.get("fix_rischio"):
+        stretto = ingresso - capitale * .01 * cambio / size
+        if ingresso - stretto >= atr and stretto < bid - .3 * atr:
+            fatti.append(f"rischiavi {euro(-rischio(nuovo_stop))}: ho avvicinato lo <b>stop a {prezzo(stretto)}</b> per rischiare l'1% del conto")
+            nuovo_stop = stretto
+        info["fix_rischio"] = True
+    if nuovo_stop is not None:
+        dist = ingresso - nuovo_stop
+        if dist > 0 and (tp is None or (tp - ingresso) / dist < 1.5) and not info.get("fix_tp"):
+            nuovo_tp = max(ingresso + L.RR * dist, bid + .5 * atr)
+            fatti.append(f"ho {'messo' if tp is None else 'spostato'} il <b>take profit a {prezzo(nuovo_tp)}</b> "
+                         "(il doppio della distanza dello stop): così, quando vinci, vinci più di quanto rischi")
+            info["fix_tp"] = True
+    if fatti:
+        nuovo_stop = round(nuovo_stop, dec) if nuovo_stop is not None else None
+        nuovo_tp = round(nuovo_tp, dec) if nuovo_tp is not None else None
+        try:
+            broker.sposta_stop(p["dealId"], nuovo_stop, nuovo_tp)
+            p["stop"], p["tp"] = nuovo_stop, nuovo_tp
+            return fatti, nuovo_stop, nuovo_tp
+        except C.CapitalErrore as e:
+            print(f"Correzione non riuscita su {p.get('nome')}: {e}")
+            return [f"volevo correggere stop e take profit ma Capital.com ha rifiutato ({str(e)[:80]})"], stop, tp
+    return fatti, stop, tp
+
+
 def controlla_manuali(stato: dict, pos_manuali: list[dict], dati: dict, conto: dict, eurusd: float,
-                      messaggi: list[str], ora: datetime):
+                      messaggi: list[str], ora: datetime, broker=None):
     """Le operazioni che apri TU: il bot le esamina come un istruttore e ti dice cosa va e cosa no.
     Alla prima vista manda un controllo completo; poi avvisa solo se qualcosa cambia (stop mancante, trend rotto)."""
     viste = stato.setdefault("manuali_viste", {})
@@ -595,13 +644,18 @@ def controlla_manuali(stato: dict, pos_manuali: list[dict], dati: dict, conto: d
         nome = p.get("nome") or p.get("epic")
         ingresso, stop, tp, size = float(p.get("livello") or 0), p.get("stop"), p.get("tp"), float(p.get("size") or 0)
         vendi = p.get("direzione") == "SELL"
-        righe_ok, righe_no, consigli = [], [], []
+        righe_ok, righe_no, consigli, corretti = [], [], [], []
         v = None
         if trovato and trovato[1] in dati:
             _, ticker, valuta = trovato
             v = L.valuta(L.aggiungi_indicatori(dati[ticker]))
             cambio = 1.0 if valuta == "EUR" else eurusd
             atr = float(v["atr"])
+            if broker is not None and not vendi and PIANO.get("correggi_mie", True) and not stato.get("pausa"):
+                fatti, stop, tp = correggi_manuale(broker, p, info, v, cambio, capitale)
+                if fatti:
+                    corretti.extend(fatti)
+                    annota(stato, ora, nome, "Ho sistemato la tua operazione", "; ".join(f.replace("<b>", "").replace("</b>", "") for f in fatti)[:200], "🔧")
             # semaforo e trend
             if vendi:
                 righe_no.append("È una <b>vendita allo scoperto</b>: nei test del bot andare al ribasso ha sempre perso. Per imparare, meglio solo acquisti.")
@@ -634,7 +688,8 @@ def controlla_manuali(stato: dict, pos_manuali: list[dict], dati: dict, conto: d
                     righe_ok.append(f"Stop a {num(k, 1)} ATR: distanza sensata.")
                 if rp > 2:
                     righe_no.append(f"Se scatta lo stop perdi circa <b>{euro(-rischio)}</b>, il {num(rp, 1)}% del conto: troppo (massimo 1%).")
-                    consigli.append(f"Per rischiare l'1% bastavano circa <b>{quote(size * capitale * .01 / rischio)}</b> quote.")
+                    consigli.append(f"Per rischiare l'1% bastavano circa <b>{quote(size * capitale * .01 / rischio)}</b> quote. "
+                                    "La quantità non posso ridurla io: chiudila e riaprila dall'app con «Prepara l'operazione».")
                 elif rp > 1.05:
                     righe_no.append(f"Rischio {num(rp, 1)}% del conto ({euro(-rischio)}): sopra l'1% consigliato.")
                 else:
@@ -657,20 +712,33 @@ def controlla_manuali(stato: dict, pos_manuali: list[dict], dati: dict, conto: d
             voto = "⛔ Da sistemare subito" if gravi else ("✋ Si può migliorare" if righe_no else "👍 Impostata bene")
             testo = [f"🧑‍🏫 <b>Ho visto la tua operazione su {nome}</b>: {voto}"]
             testo += [f"✓ {r}" for r in righe_ok] + [f"✕ {r}" for r in righe_no]
+            if corretti:
+                testo.append("\n🔧 <b>Ho sistemato io</b>\n" + "\n".join(f"→ {c[0].upper() + c[1:]}" for c in corretti))
             if consigli:
                 testo.append("\n<b>Cosa ti consiglio</b>\n" + "\n".join(f"→ {c}" for c in consigli))
-            testo.append("\nNon la tocco: è tua. Ti avviso se cambia qualcosa.")
+            testo.append("\nL'operazione resta tua: non la chiudo e non cambio la quantità. Ti avviso se cambia qualcosa.")
             messaggi.append("\n".join(testo))
             annota(stato, ora, nome, "Controllo della tua operazione", voto, "🧑‍🏫")
         else:
+            if corretti:
+                messaggi.append(f"🔧 <b>{nome}</b>: " + "; ".join(corretti) + ".")
             # dopo: avvisi solo quando qualcosa cambia
             if stop is None and not info.get("avviso_stop"):
                 info["avviso_stop"] = True
                 messaggi.append(f"⚠️ La tua operazione su <b>{nome}</b> è ancora <b>senza stop loss</b>. Mettilo appena puoi.")
             if v is not None and not vendi and v["colore"] == "ROSSO" and info.get("colore") not in (None, "ROSSO") and not info.get("avviso_trend"):
                 info["avviso_trend"] = True
-                messaggi.append(f"🔻 <b>{nome}</b>: il prezzo è sceso sotto la media di 200 giorni, il trend si è rotto. "
-                                "Il bot qui non terrebbe la posizione: valuta di chiuderla o di avvicinare lo stop.")
+                bid = float(p.get("bid") or 0)
+                protetta = False
+                if broker is not None and PIANO.get("correggi_mie", True) and bid > ingresso and (stop is None or float(stop) < ingresso):
+                    try:
+                        broker.sposta_stop(deal, round(ingresso, 5 if ingresso < 10 else 2), tp)
+                        protetta = True
+                    except C.CapitalErrore as e:
+                        print(f"Stop a pareggio non riuscito su {nome}: {e}")
+                messaggi.append(f"🔻 <b>{nome}</b>: il prezzo è sceso sotto la media di 200 giorni, il trend si è rotto. " +
+                                ("🔧 Eri in guadagno: ho spostato lo stop al prezzo d'ingresso, così nel peggiore dei casi esci a zero."
+                                 if protetta else "Il bot qui non terrebbe la posizione: valuta di chiuderla o di avvicinare lo stop."))
         if v is not None:
             info["colore"] = v["colore"]
     aperti = {p["dealId"] for p in pos_manuali}
@@ -764,7 +832,7 @@ def main():
                 stato["posizioni_manuali"] = [{k: p.get(k) for k in ("nome", "epic", "size", "livello", "stop", "tp", "upl", "bid")}
                                               for p in pos_manuali]
                 try:
-                    controlla_manuali(stato, pos_manuali, dati, conto, eurusd, messaggi, ora)
+                    controlla_manuali(stato, pos_manuali, dati, conto, eurusd, messaggi, ora, broker)
                 except Exception as e:                      # un controllo non deve mai fermare il bot
                     print(f"Controllo operazioni manuali non riuscito: {e}")
                 risultati = aggiorna_periodi(stato, conto["saldo"] + conto["pl_aperto"], ora)

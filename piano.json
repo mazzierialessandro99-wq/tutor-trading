@@ -9,6 +9,7 @@
   "palestra": true,
   "universo": "esteso",
   "prova_stop_garantito": true,
+  "correggi_mie": true,
   "trend_mensile": {
     "attivo": true,
     "capitale": 50000
