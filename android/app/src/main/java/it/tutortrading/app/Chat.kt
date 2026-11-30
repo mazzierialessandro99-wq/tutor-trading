@@ -25,6 +25,24 @@ fun trovaMercato(testo: String): Mercato? {
     }
 }
 
+/** Serve cercare online? Solo per notizie, fatti del mondo e definizioni: le domande sul conto e sul bot si risolvono con i suoi dati. */
+fun serveOnline(testo: String): Boolean {
+    val t = norm(testo)
+    val sulBot = listOf("operazion", "posizion", "aperte", "chiuse", "conto", "saldo", "demo", "bot", "sentinella", "guadagn", "perso", "perdit",
+                        "stop", "take profit", "mie ", "miei", "tue ", "tuoi", "palestra", "trend mensile", "ricerca")
+    val mondo = listOf("notizi", "news", "guerra", "elezion", "fed", "bce", "tassi", "inflazion", "recession", "dazi", "trimestral", "utili",
+                       "chi e", "cos'e", "cosa e", "cosa significa", "cosa vuol dire", "storia", "perche sale", "perche scende", "perche e sceso",
+                       "perche e salito", "crollo", "economia", "previsio", "analist")
+    return mondo.any { t.contains(it) } || (trovaMercato(testo) != null && sulBot.none { t.contains(it) })
+}
+
+/** Domanda che chiede un ragionamento (e non un dato): la passa all'IA del telefono. */
+fun chiedeRagionamento(testo: String): Boolean {
+    val t = norm(testo)
+    return listOf("perche", "come mai", "spiega", "secondo te", "cosa ne pensi", "conviene", "differenza", "cosa succede", "cosa faresti",
+                  "consigli", "dovrei", "meglio", "notizi", "cosa significa", "cosa vuol dire").any { t.contains(it) }
+}
+
 /** Risposte del bot: regole semplici e trasparenti sui dati veri (memoria, ricerca, prezzi). Testo con **grassetti**. */
 fun rispondi(testo: String, s: Stato): String {
     val t = norm(testo)
@@ -59,11 +77,16 @@ fun rispondi(testo: String, s: Stato): String {
         return "${sb.frase}\nSaldo del conto Demo: **${num(m.saldo)} €** (${euro(m.risultatoBot)} dal bot, ${euro(m.oggi)} oggi).\n" +
                "Operazioni aperte: **${m.tutte.size}**."
     }
-    if (ha("operazion", "posizion", "aperte")) {
-        if (m == null || m.tutte.isEmpty()) return "Non ho operazioni aperte in questo momento."
-        return "Ho **${m.tutte.size}** operazioni aperte, in corso **${euro(m.tutte.sumOf { it.upl })}**.\nLe migliori: " +
-               m.tutte.sortedByDescending { it.upl }.take(3).joinToString(", ") { "${it.nome} ${euro(it.upl)}" } +
-               ".\nLe peggiori: " + m.tutte.sortedBy { it.upl }.take(3).joinToString(", ") { "${it.nome} ${euro(it.upl)}" } + "."
+    if (ha("operazion", "posizion", "aperte", "aperto")) {
+        if (m == null || m.tutte.isEmpty()) return "In questo momento sul conto Demo **non ci sono operazioni aperte**."
+        val gruppi = m.tutte.groupBy { it.tipo }
+        val nomi = mapOf("TUA" to "Tue", "BOT" to "Del bot (palestra)", "TREND" to "Del trend mensile")
+        return "Sul conto Demo ci sono **${m.tutte.size}** operazioni aperte, in corso **${euro(m.tutte.sumOf { it.upl })}**.\n" +
+            gruppi.entries.joinToString("\n") { (tipo, l) ->
+                "**${nomi[tipo] ?: tipo}** (${euro(l.sumOf { it.upl })}):\n" + l.sortedByDescending { it.upl }.joinToString("\n") { p ->
+                    "${if (p.upl >= 0) "🟢" else "🔴"} ${p.nome} ${euro(p.upl)}" + (if (p.stop == null) " · ⚠️ senza stop" else "")
+                }
+            } + "\nI dettagli (stop, take profit) li trovi in **Home**."
     }
     if (ha("verde", "segnal", "occasion", "cosa compro")) {
         val v = MERCATI.filter { s.serie[it.ticker]?.colore() == Colore.VERDE }

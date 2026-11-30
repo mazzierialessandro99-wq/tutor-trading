@@ -226,8 +226,8 @@ object IALocale {
         s.memoria?.let { m ->
             sb.append("Conto Demo: saldo ${num(m.saldo, 0)} €, risultato del bot ${euro(m.risultatoBot, 0)}, oggi ${euro(m.oggi, 0)}, ${m.tutte.size} operazioni aperte ")
             sb.append("(in corso ${euro(m.tutte.sumOf { it.upl }, 0)}).\n")
-            m.tutte.sortedByDescending { kotlin.math.abs(it.upl) }.take(6).forEach { p ->
-                sb.append("- ${p.nome} [${p.tipo}]: ${euro(p.upl, 0)}, ingresso ${prezzo(p.livello)}, stop ${p.stop?.let { prezzo(it) } ?: "-"}, take profit ${p.tp?.let { prezzo(it) } ?: "-"}\n")
+            m.tutte.sortedByDescending { kotlin.math.abs(it.upl) }.take(12).forEach { p ->
+                sb.append("- ${p.nome} [${mapOf("TUA" to "aperta dall'utente", "BOT" to "del bot", "TREND" to "trend mensile")[p.tipo] ?: p.tipo}]: ${euro(p.upl, 0)}, ingresso ${prezzo(p.livello)}, stop ${p.stop?.let { prezzo(it) } ?: "-"}, take profit ${p.tp?.let { prezzo(it) } ?: "-"}\n")
             }
             m.decisioni.take(4).forEach { d -> sb.append("- Decisione: ${d.mercato} ${d.decisione} (${d.motivo})\n") }
         }
@@ -247,7 +247,7 @@ object IALocale {
         val motore = avvia(ctx)
         // il modello del telefono ha una memoria corta: si tiene spazio per la risposta (~350 token, ~3 caratteri a token)
         val spazio = ((maxToken - 350) * 3).coerceAtLeast(1500)
-        val web = cerca(domanda, mercato).take(spazio / 3)
+        val web = if (serveOnline(domanda)) cerca(domanda, mercato).take(spazio / 3) else ""
         val datiBot = dati(s, mercato).take(spazio / 2)
         val prompt = """Sei Sentinella, il tutor di trading dell'utente. Rispondi in italiano, in modo semplice e breve (massimo 8 frasi), come un professore
 paziente. Usa SOLO i dati e le fonti qui sotto; se un'informazione non c'è, dillo. Non promettere guadagni. Il conto è un Demo (soldi finti).

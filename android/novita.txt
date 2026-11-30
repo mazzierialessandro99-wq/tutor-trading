@@ -1,1 +1,1 @@
-Firma fissa: da ora gli aggiornamenti si installano sopra, senza disinstallare.
+Chat più furba: le domande sul conto e sul bot rispondono subito, online cerca solo quando serve.

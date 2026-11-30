@@ -99,14 +99,16 @@ fun ChatBot(s: Stato) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var pensa by remember { mutableStateOf(false) }
+    var pensiero by remember { mutableStateOf("") }
     fun chiedi(q: String) {
         if (q.isBlank() || pensa) return
         chatMessaggi.add(false to q)
         val rapida = rispondi(q, s)
         // comandi brevi e suggerimenti: risposta immediata con le regole. Domande vere: l'IA del telefono + ricerche online
-        val complessa = rapida.startsWith("Non sono sicuro") || q.trim().split(Regex("\\s+")).size > 6
+        // domande sui dati (operazioni, conto, semafori): risposta immediata. L'IA solo se serve ragionare o la regola non ha capito
+        val complessa = rapida.startsWith("Non sono sicuro") || chiedeRagionamento(q)
         if (!complessa || !IALocale.pronta(ctx)) { chatMessaggi.add(true to rapida); return }
-        pensa = true
+        pensa = true; pensiero = if (serveOnline(q)) "Cerco online e ragiono…" else "Ragiono sui dati del bot…"
         scope.launch {
             val r = try { IALocale.rispondi(ctx, q, s) } catch (e: Exception) { "Non riesco a ragionarci adesso (${e.message?.take(80)}). Risposta rapida:\n$rapida" }
             chatMessaggi.add(true to r); pensa = false
@@ -127,7 +129,7 @@ fun ChatBot(s: Stato) {
             }
         }
         if (pensa) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Robot(26.dp); Larghezza(8.dp); Text("Cerco online e ragiono…", style = Testo.piccolo, color = c.muto)
+            Robot(26.dp); Larghezza(8.dp); Text(pensiero, style = Testo.piccolo, color = c.muto)
         }
         if (!IALocale.pronta(LocalContext.current)) Text("Risposte rapide. Per le domande complesse scarica l'IA del telefono in Altro → Opzioni.",
             style = Testo.piccolo, color = c.muto, modifier = Modifier.padding(top = 6.dp))
