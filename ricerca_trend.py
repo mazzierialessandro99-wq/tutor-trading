@@ -79,6 +79,52 @@ def simula(chiusure: pd.DataFrame, lookback: str, lato: str) -> pd.Series:
     return lordo - c_spread - c_notte
 
 
+def simula_con_uscite(chiusure: pd.DataFrame, lookback: str, stop_sigma: float = 2.0, rr: float = 2.0,
+                      leva: float = 1.0) -> pd.Series:
+    """Come il bot dal vivo: solo acquisti, senza leva, e su ogni mercato stop a 2 oscillazioni mensili sotto l'ingresso e
+    take profit al doppio. Se uno dei due scatta (sulla chiusura), il mercato resta fuori fino al mese dopo."""
+    ret = chiusure.pct_change(fill_method=None)
+    vol = ret.rolling(63, min_periods=40).std() * np.sqrt(252)
+    mom = chiusure / chiusure.shift(21 * int(lookback)) - 1
+    fine_mese = set(chiusure.groupby(chiusure.index.to_period("M")).tail(1).index)
+    pesi_ora = pd.Series(0.0, index=chiusure.columns)
+    livelli = {}                                              # ticker -> (stop, tp)
+    righe = []
+    costi = pd.Series({t: costo(t) for t in chiusure.columns})
+    for g in chiusure.index:
+        righe.append(pesi_ora.copy())
+        prezzi = chiusure.loc[g]
+        nuovi = pesi_ora.copy()
+        for t, (st, tp) in list(livelli.items()):            # uscite su stop / take profit
+            p = prezzi.get(t)
+            if p == p and (p <= st or p >= tp):
+                nuovi[t] = 0.0
+                livelli.pop(t)
+        if g in fine_mese:
+            m, v = mom.loc[g], vol.loc[g]
+            validi = m.notna() & v.notna() & (v > 0)
+            if validi.any():
+                w = (np.sign(m[validi]).clip(lower=0) * (VOL_OBIETTIVO / v[validi]) / validi.sum())
+                if w.abs().sum() > leva:
+                    w *= leva / w.abs().sum()
+                w = w.reindex(chiusure.columns).fillna(0)
+                for t in chiusure.columns:
+                    if w[t] <= 0:
+                        livelli.pop(t, None)
+                    elif t not in livelli:                    # ingresso nuovo: livelli fissati ora, poi restano
+                        q = min(max(stop_sigma * v[t] / np.sqrt(12), 0.05), 0.5)
+                        livelli[t] = (prezzi[t] * (1 - q), prezzi[t] * (1 + rr * q))
+                nuovi = w.where(pd.Series({t: t in livelli for t in chiusure.columns}), 0.0)
+        pesi_ora = nuovi
+    pesi = pd.DataFrame(righe, index=chiusure.index)          # peso tenuto DURANTE ogni giorno
+    lordo = (pesi * ret.fillna(0)).sum(axis=1)
+    cambi = pesi.diff().abs().fillna(pesi.abs())
+    c_spread = (cambi * costi).sum(axis=1)
+    swap = pd.Series({t: B.swap_annuo(t) for t in chiusure.columns})
+    c_notte = (pesi.abs() * swap).sum(axis=1) / 252
+    return lordo - c_spread - c_notte
+
+
 def misura(r: pd.Series) -> dict:
     r = r[r.index >= r.index[-1] - pd.DateOffset(years=ANNI)]
     curva = (1 + r).cumprod()
@@ -139,6 +185,17 @@ def main():
         print(f"senza leva e senza notturne · {n:<3} mesi | {a['annuo_pct']:>6.1f}%{a['sharpe']:>7.2f}{a['max_dd_pct']:>8.1f}% | "
               f"{b['annuo_pct']:>6.1f}%{b['sharpe']:>7.2f}{b['max_dd_pct']:>8.1f}%")
     LEVA_MAX = leva
+    # versione DAL VIVO: senza leva, con stop e take profit (con e senza commissioni notturne)
+    dal_vivo = {}
+    for swap in (False, True):
+        B.CON_SWAP = swap
+        for nome, ss in (("senza stop/tp", 99.0), ("stop 2σ + tp 2x", 2.0), ("stop 3σ + tp 2x", 3.0)):
+            a = misura(simula_con_uscite(gruppi["20 mercati"], "6", ss))
+            b = misura(simula_con_uscite(gruppi["mai visti"], "6", ss))
+            chiave = f"{nome} · {'CFD' if swap else 'ETF/azioni'}"
+            dal_vivo[chiave] = {"base": a, "mai_visti": b}
+            print(f"dal vivo {chiave:<32} | {a['annuo_pct']:>6.1f}%{a['sharpe']:>7.2f}{a['max_dd_pct']:>8.1f}% | "
+                  f"{b['annuo_pct']:>6.1f}%{b['sharpe']:>7.2f}{b['max_dd_pct']:>8.1f}%")
     B.CON_SWAP = True
     promosse = [r for r in righe if r["promossa"]]
     vincitrice = max(promosse, key=lambda r: r["mai_visti"]["sharpe"]) if promosse else None
@@ -150,7 +207,7 @@ def main():
         print("NESSUNA configurazione supera la regola.")
     esito = {"data": pd.Timestamp.now(tz="Europe/Rome").isoformat(timespec="minutes"),
              "regola": f"Sharpe >= {SOGLIA_SHARPE} e rendimento annuo positivo sui 20 mercati e sui mai visti, costi inclusi",
-             "riferimento_sp500": riferimento, "configurazioni": righe, "senza_commissioni_notturne": senza, "senza_leva": senza_leva, "vincitrice": vincitrice}
+             "riferimento_sp500": riferimento, "configurazioni": righe, "senza_commissioni_notturne": senza, "senza_leva": senza_leva, "dal_vivo": dal_vivo, "vincitrice": vincitrice}
     with open("ricerca_trend.json", "w", encoding="utf-8") as f:
         json.dump(esito, f, indent=1, ensure_ascii=False)
     print("Esito salvato in ricerca_trend.json")
