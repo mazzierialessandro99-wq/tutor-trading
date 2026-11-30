@@ -1,0 +1,91 @@
+package it.tutortrading.app
+
+import java.text.Normalizer
+
+val SUGGERIMENTI = listOf("Come va?", "Operazioni aperte", "Cosa c'è di verde oggi?", "Perché non operi?", "Come metto lo stop loss?",
+                          "Come vanno le cripto?", "Posso comprare oro?")
+
+private val ALIAS = mapOf(
+    "s&p" to "^GSPC", "sp500" to "^GSPC", "us500" to "^GSPC", "nasdaq" to "^NDX", "us100" to "^NDX", "dow" to "^DJI", "dax" to "^GDAXI",
+    "ftse" to "FTSEMIB.MI", "mib" to "FTSEMIB.MI", "oro" to "GC=F", "gold" to "GC=F", "argento" to "SI=F", "petrolio" to "CL=F",
+    "bitcoin" to "BTC-USD", "btc" to "BTC-USD", "ethereum" to "ETH-USD", "eth" to "ETH-USD", "solana" to "SOL-USD", "xrp" to "XRP-USD",
+    "google" to "GOOGL", "facebook" to "META", "euro dollaro" to "EURUSD=X", "sterlina" to "GBPUSD=X",
+)
+
+private fun norm(t: String) = Normalizer.normalize(t.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
+
+fun trovaMercato(testo: String): Mercato? {
+    val t = norm(testo)
+    for ((k, tk) in ALIAS.entries.sortedByDescending { it.key.length }) {
+        if (Regex("(?<![a-z])${Regex.escape(k)}(?![a-z])").containsMatchIn(t)) return MERCATI.firstOrNull { it.ticker == tk }
+    }
+    return MERCATI.firstOrNull { m ->
+        val b = norm(m.nome.substringBefore(" ("))
+        b.length > 2 && Regex("(?<![a-z])${Regex.escape(b)}(?![a-z])").containsMatchIn(t)
+    }
+}
+
+/** Risposte del bot: regole semplici e trasparenti sui dati veri (memoria, ricerca, prezzi). Testo con **grassetti**. */
+fun rispondi(testo: String, s: Stato): String {
+    val t = norm(testo)
+    fun ha(vararg p: String) = p.any { t.contains(it) }
+    val m = s.memoria
+    val mer = trovaMercato(testo)
+
+    if (mer != null) {
+        val se = s.serie[mer.ticker] ?: return "Sto ancora caricando i prezzi di **${mer.nome}**: riprova tra qualche secondo."
+        val bot = m?.palestra?.any { mercatoDi(it) == mer } == true
+        val p = parere(se, mer.ticker, bot)
+        val st = metodiStop(se).let { l -> l.firstOrNull { it.consigliato } ?: l.first() }
+        val righe = mutableListOf("**${mer.nome}** · ${p.emoji} **${p.titolo}**")
+        p.pro.forEach { righe.add("✓ $it") }; p.contro.forEach { righe.add("✕ $it") }
+        if (ha("compr", "apri", "entr", "convien", "posso", "buona", "investi")) {
+            righe.add("Se entri: stop loss a **${prezzo(se.ultimo - st.distanza)}**, take profit a **${prezzo(se.ultimo + RR * st.distanza)}**. " +
+                      "I passi esatti sono in **Mercati → ${mer.nome}**.")
+        } else righe.add(sintesi(se))
+        return righe.joinToString("\n")
+    }
+    if (ha("ciao", "buongiorno", "buonasera", "salve", "hey")) return "Ciao! 👋 Chiedimi **come va**, le **operazioni aperte**, **cosa c'è di verde**, oppure **posso comprare l'oro?**."
+    if (ha("cripto", "crypto")) {
+        val c = MERCATI.filter { it.categoria == "Cripto" }.mapNotNull { mm -> s.serie[mm.ticker]?.let { mm to it } }
+        if (c.isEmpty()) return "Sto ancora caricando i prezzi delle cripto."
+        return "Tengo d'occhio **${c.size}** cripto:\n" + c.joinToString("\n") { (mm, se) ->
+            "${mapOf(Colore.VERDE to "🟢", Colore.GIALLO to "🟡", Colore.ROSSO to "🔴")[se.colore()]} **${mm.nome}** ${pct(se.variazione)} oggi"
+        } + "\nSulle cripto rischio la metà (0,5%): si muovono il doppio."
+    }
+    if (ha("come va", "come stai", "stato", "situazione")) {
+        if (m == null) return "Non trovo ancora la mia memoria."
+        val sb = statoBot(m, s.ricerca)
+        return "${sb.frase}\nSaldo del conto Demo: **${num(m.saldo)} €** (${euro(m.risultatoBot)} dal bot, ${euro(m.oggi)} oggi).\n" +
+               "Operazioni aperte: **${m.tutte.size}**."
+    }
+    if (ha("operazion", "posizion", "aperte")) {
+        if (m == null || m.tutte.isEmpty()) return "Non ho operazioni aperte in questo momento."
+        return "Ho **${m.tutte.size}** operazioni aperte, in corso **${euro(m.tutte.sumOf { it.upl })}**.\nLe migliori: " +
+               m.tutte.sortedByDescending { it.upl }.take(3).joinToString(", ") { "${it.nome} ${euro(it.upl)}" } +
+               ".\nLe peggiori: " + m.tutte.sortedBy { it.upl }.take(3).joinToString(", ") { "${it.nome} ${euro(it.upl)}" } + "."
+    }
+    if (ha("verde", "segnal", "occasion", "cosa compro")) {
+        val v = MERCATI.filter { s.serie[it.ticker]?.colore() == Colore.VERDE }
+        return if (v.isNotEmpty()) "Oggi sono verdi: **${v.joinToString(", ") { it.nome }}**. Prima di entrare guarda il parere del bot nella loro pagina."
+               else "Oggi nessun semaforo è verde. Si aspetta: un giorno senza operazioni non è un giorno perso."
+    }
+    if (ha("ricerca", "perche non", "non operi", "strategia", "palestra")) {
+        val r = s.ricerca
+        return if (r?.promossa != null) "La ricerca ha promosso **${r.promossa}**: la uso."
+               else "Ogni domenica provo decine di regole su 3 anni e 74 mercati, con i costi veri. Questa settimana **nessuna** ha guadagnato " +
+                    "anche sui mercati mai visti. In **palestra sul Demo** opero comunque la strategia di base, per raccogliere dati veri."
+    }
+    val spieg = listOf(
+        listOf("stop") to "Lo **stop loss** è il prezzo a cui l'operazione si chiude da sola in perdita. Si decide **prima** di entrare: un po' sotto il minimo recente (se è a 1,5-3,5 ATR) oppure a 2 ATR. Mai troppo stretto e **mai allontanarlo** dopo.",
+        listOf("take profit") to "Il **take profit** è il prezzo a cui si incassa. Lo metto al **doppio** della distanza dello stop: così basta vincere circa 1 volta su 3 per non perdere.",
+        listOf("rsi") to "L'**RSI** misura quanto un prezzo è salito o sceso di recente, da 0 a 100. Sopra 70 è tirato, tra 30 e 45 in un trend positivo è una pausa: lì cerco gli ingressi.",
+        listOf("ema", "media") to "La **EMA 200** è la media dei prezzi degli ultimi 200 giorni circa. Prezzo sopra = trend positivo. Compro solo sopra.",
+        listOf("atr", "volatil") to "L'**ATR** è quanto si muove in media un mercato in una giornata. Lo stop sta a 2 ATR, fuori dal rumore normale.",
+        listOf("leva") to "La **leva** non aumenta il guadagno medio: ti fa arrivare prima allo stop. Calcolo sempre la quantità dal rischio.",
+        listOf("rischio", "1%") to "Rischio al massimo l'**1% del conto** per operazione (0,5% sulle cripto). Anche 10 perdite di fila lasciano il 90% del conto.",
+        listOf("cfd", "notturn", "swap") to "Con i **CFD** si compra \"a prestito\" e ogni notte si pagano gli interessi, circa il **9% l'anno**. Con ETF o azioni vere no.",
+    )
+    spieg.firstOrNull { (k, _) -> k.any { t.contains(it) } }?.let { return it.second }
+    return "Non sono sicuro di aver capito 🤔. Prova con: *come va?*, *operazioni aperte*, *cosa c'è di verde?*, *posso comprare Apple?*, *cos'è lo stop loss?*"
+}
