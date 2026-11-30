@@ -167,7 +167,7 @@ fun AppTutor(s: Stato = viewModel()) {
                 }
             }
             BannerAggiornamento()
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondBoundsPageCount = 2) { p ->
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 2) { p ->
                 when (p) {
                     0 -> Aggiornabile(s) { PaginaHome(s) }
                     1 -> Aggiornabile(s) { PaginaMercati(s) }
