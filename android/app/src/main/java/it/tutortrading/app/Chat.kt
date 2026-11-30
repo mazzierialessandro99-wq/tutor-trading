@@ -77,6 +77,24 @@ fun rispondi(testo: String, s: Stato): String {
         return "${sb.frase}\nSaldo del conto Demo: **${num(m.saldo)} €** (${euro(m.risultatoBot)} dal bot, ${euro(m.oggi)} oggi).\n" +
                "Operazioni aperte: **${m.tutte.size}**."
     }
+    if (ha("chius", "conclus", "incassat", "finit", "venduto", "vendute", "uscit")) {
+        if (m == null) return "Non trovo ancora la mia memoria."
+        val pal = m.chiuse.filter { it.palestra }
+        val altre = m.chiuse.size - pal.size
+        val conRis = pal.filter { it.euro != null }
+        val righe = mutableListOf<String>()
+        if (pal.isEmpty()) righe.add("Finora **nessuna operazione della palestra si è chiusa**, ed è normale.")
+        else righe.add("Operazioni della palestra chiuse: **${pal.size}**" + if (conRis.isNotEmpty())
+            ", risultato **${euro(conRis.sumOf { it.euro ?: 0.0 })}** (vinte ${conRis.count { (it.euro ?: 0.0) > 0 }}, perse ${conRis.count { (it.euro ?: 0.0) <= 0 }})." else ".")
+        righe.add("Un'operazione si chiude **solo** in tre casi: tocca il **take profit** (incasso), tocca lo **stop loss** (perdita piccola e già messa in conto) " +
+                  "oppure passano **circa 3 mesi** senza che succeda nessuna delle due. Non chiudo prima \"a sensazione\": nei test, uscire presto faceva guadagnare meno.")
+        righe.add("Il take profit è lontano il doppio dello stop, quindi di solito servono **settimane**: le operazioni aperte adesso hanno pochi giorni.")
+        if (altre > 0) righe.add("Le altre $altre chiusure registrate erano del **trend mensile** (prove e ribilanciamenti), non della palestra.")
+        val vicine = m.palestra.filter { p -> p.tp != null && p.stop != null && p.bid != null }.map { p ->
+            p to ((p.bid!! - p.stop!!) / (p.tp!! - p.stop!!)).coerceIn(0.0, 1.0) }.sortedByDescending { it.second }.take(2)
+        if (vicine.isNotEmpty()) righe.add("Le più vicine al take profit: " + vicine.joinToString(", ") { (p, q) -> "**${p.nome}** (${(q * 100).toInt()}% del percorso)" } + ".")
+        return righe.joinToString("\n")
+    }
     if (ha("operazion", "posizion", "aperte", "aperto")) {
         if (m == null || m.tutte.isEmpty()) return "In questo momento sul conto Demo **non ci sono operazioni aperte**."
         val gruppi = m.tutte.groupBy { it.tipo }

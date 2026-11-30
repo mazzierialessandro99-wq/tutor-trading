@@ -230,6 +230,9 @@ object IALocale {
             m.tutte.sortedByDescending { kotlin.math.abs(it.upl) }.take(12).forEach { p ->
                 sb.append("- ${p.nome} [${mapOf("TUA" to "aperta dall'utente", "BOT" to "del bot", "TREND" to "trend mensile")[p.tipo] ?: p.tipo}]: ${euro(p.upl, 0)}, ingresso ${prezzo(p.livello)}, stop ${p.stop?.let { prezzo(it) } ?: "-"}, take profit ${p.tp?.let { prezzo(it) } ?: "-"}\n")
             }
+            val pal = m.chiuse.filter { it.palestra }
+            sb.append("Operazioni della palestra chiuse finora: ${pal.size}" + (pal.filter { it.euro != null }.takeIf { it.isNotEmpty() }?.let { l -> ", risultato ${euro(l.sumOf { it.euro ?: 0.0 }, 0)}" } ?: "") +
+                      ". Si chiudono solo a stop loss, take profit o dopo circa 3 mesi.\n")
             m.decisioni.take(4).forEach { d -> sb.append("- Decisione: ${d.mercato} ${d.decisione} (${d.motivo})\n") }
         }
         val verdi = MERCATI.filter { s.serie[it.ticker]?.colore() == Colore.VERDE }.joinToString(", ") { it.nome }
@@ -243,7 +246,7 @@ object IALocale {
         return sb.toString()
     }
 
-    suspend fun rispondi(ctx: Context, domanda: String, s: Stato): String = withContext(Dispatchers.Default) {
+    suspend fun rispondi(ctx: Context, domanda: String, s: Stato, giaPronto: String? = null): String = withContext(Dispatchers.Default) {
         val mercato = trovaMercato(domanda)
         val motore = avvia(ctx)
         // il modello del telefono ha una memoria corta: si tiene spazio per la risposta (~350 token, ~3 caratteri a token)
@@ -259,7 +262,7 @@ Ogni domenica prova nuove regole sul passato; finché nessuna batte i costi, ope
 Il trend mensile compra a inizio mese i mercati saliti di più negli ultimi 6 mesi.
 
 DATI DEL BOT:
-$datiBot
+$datiBot${giaPronto?.let { "\nINFORMAZIONI PRONTE (dati veri, usale per rispondere alla domanda esatta dell'utente, senza copiarle tutte):\n" + it.replace("**", "").take(1200) } ?: ""}
 FONTI ONLINE:
 ${web.ifEmpty { "(nessuna)\n" }}"""
         val nomeModello = (nome(ctx) ?: "").lowercase()

@@ -19,7 +19,7 @@ suspend fun scarica(url: String, intestazioni: Map<String, String> = emptyMap())
     val c = URL(url).openConnection() as HttpURLConnection
     c.connectTimeout = 15000
     c.readTimeout = 20000
-    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TutorTradingApp/3.9")
+    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TutorTradingApp/3.10")
     intestazioni.forEach { (k, v) -> c.setRequestProperty(k, v) }
     try {
         val codice = c.responseCode
@@ -44,6 +44,8 @@ fun quando(iso: String?): ZonedDateTime? = try {
 data class Posizione(val nome: String, val epic: String, val size: Double, val livello: Double, val stop: Double?,
                      val tp: Double?, val upl: Double, val bid: Double?, val tipo: String)
 
+data class Chiusa(val nome: String, val palestra: Boolean, val aperta: ZonedDateTime?, val chiusa: ZonedDateTime?, val euro: Double?)
+
 data class Decisione(val ora: ZonedDateTime?, val mercato: String, val decisione: String, val motivo: String, val icona: String)
 
 data class Lezione(val id: String, val nome: String, val ticker: String, val ora: ZonedDateTime?, val livello: Double,
@@ -56,7 +58,7 @@ data class Memoria(
     val storia: List<Pair<ZonedDateTime, Double>>, val palestra: List<Posizione>, val trend: List<Posizione>,
     val manuali: List<Posizione>, val decisioni: List<Decisione>, val lezioni: List<Lezione>, val tensione: Boolean,
     val vix: Double?, val costiNotte: Double, val costiDal: String?, val costiPerStrumento: List<Pair<String, Double>>,
-    val pesiTrend: Map<String, Double>, val pausa: Boolean,
+    val pesiTrend: Map<String, Double>, val pausa: Boolean, val chiuse: List<Chiusa> = emptyList(),
 ) {
     /** Saldo vero del conto = saldo di partenza del piano + quello che ha fatto il bot. */
     val partenza: Double get() = base ?: capitalePiano
@@ -124,6 +126,8 @@ fun leggiMemoria(testo: String): Memoria {
         tensione = m.optBoolean("tensione", false), vix = m.dbl("vix"), costiNotte = cn?.dbl("totale") ?: 0.0,
         costiDal = cn?.str("dal"), costiPerStrumento = perStr.sortedBy { it.second }, pesiTrend = pesi,
         pausa = m.optBoolean("pausa", false),
+        chiuse = m.optJSONArray("chiuse")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
+            Chiusa(o.str("nome") ?: "", o.optBoolean("palestra", false), quando(o.str("aperta")), quando(o.str("chiusa")), o.dbl("euro")) } } ?: emptyList(),
     )
 }
 

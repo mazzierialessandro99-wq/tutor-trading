@@ -1,1 +1,1 @@
-Tira giù la Home o i Mercati per aggiornare subito dati, prezzi e versione dell'app.
+Chat: legge la domanda intera (i perché li ragiona l'IA con i dati veri) e sa rispondere sulle operazioni chiuse.
