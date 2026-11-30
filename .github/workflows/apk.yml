@@ -1,0 +1,37 @@
+# Costruisce l'app Android (APK) e la pubblica nella Release "app-android":
+# dal telefono si scarica da github.com/mazzierialessandro99-wq/tutor-trading/releases/latest
+name: App Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+
+permissions:
+  contents: write              # per pubblicare l'APK nella Release
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Costruisci l'APK
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Pubblica nella Release
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk TutorTrading.apk
+          gh release view app-android >/dev/null 2>&1 || \
+            gh release create app-android --title "App Android" --latest \
+              --notes "App Android del Tutor di Trading. Scarica TutorTrading.apk dal telefono e installala (consenti l'installazione da questa fonte)."
+          gh release upload app-android TutorTrading.apk --clobber
