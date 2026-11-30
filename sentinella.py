@@ -40,7 +40,7 @@ import logica as L
 import ricerca as R
 
 ROMA = ZoneInfo("Europe/Rome")
-APP_URL = os.environ.get("APP_URL", "https://tutor-trading-ale.streamlit.app")
+APP_URL = os.environ.get("APP_URL", "https://tutor-trading-ale.streamlit.app/?embed=true")  # senza i pulsanti di Streamlit
 STATO_FILE = Path(os.environ.get("STATO_FILE", "stato_sentinella.json"))
 PIANO = L.carica_piano()                                 # il tuo piano personale (piano.json)
 CAPITALE = float(os.environ.get("CAPITALE") or PIANO.get("capitale", 1000))   # in euro

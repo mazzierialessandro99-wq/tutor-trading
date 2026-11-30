@@ -1145,12 +1145,13 @@ mercato ci sono più operazioni (per esempio una della Palestra e una del trend 
 Dalle 23 alle 7 i messaggi arrivano **senza suono**. Il lunedì mattina arriva il resoconto della settimana.
 """),
     ("install_mobile", "Mettere l'app nella schermata Home del telefono", """
-1. Apri l'app in **Chrome** sul telefono.
+1. Apri in **Chrome** l'indirizzo **tutor-trading-ale.streamlit.app/?embed=true**.
 2. Tocca **⋮** (in alto a destra) → **Aggiungi a schermata Home**.
 3. Si apre a schermo intero come un'app vera.
 
-Il pannello **"Gestisci app"** in basso a destra lo vedi solo tu perché sei il proprietario e hai fatto l'accesso a Streamlit:
-chiudilo con la freccia **›**. Chi apre l'app senza accesso non lo vede.
+⭐ **Usa sempre questo indirizzo**: **tutor-trading-ale.streamlit.app/?embed=true**
+Con *?embed=true* alla fine spariscono i pulsanti di Streamlit in basso a destra ("Gestisci l'app", la corona rossa,
+la foto) che coprono la barra delle sezioni. Anche i link nei messaggi Telegram del bot usano già questo indirizzo.
 """),
 ]
 
