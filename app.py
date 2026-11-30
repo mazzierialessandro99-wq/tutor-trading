@@ -247,11 +247,10 @@ h1, .saldo, .kv, .tp, .r-p, .mini .v, .lez-t, .formula, .tile .tn {font-family: 
 
 /* sfondo con luci colorate (stile app bancaria) */
 .stApp {background:
-   radial-gradient(700px 360px at 0% -6%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 65%),
-   radial-gradient(600px 380px at 105% 6%, color-mix(in srgb, var(--acc2) 18%, transparent), transparent 65%),
-   linear-gradient(color-mix(in srgb, var(--testo) 4%, transparent) 1px, transparent 1px),
-   linear-gradient(90deg, color-mix(in srgb, var(--testo) 4%, transparent) 1px, transparent 1px),
-   var(--bg) !important; background-size: auto, auto, 32px 32px, 32px 32px, auto !important; background-attachment: fixed !important;}
+   radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(--acc2) 16%, transparent), transparent 70%),
+   radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--acc) 10%, transparent), transparent 70%),
+   linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 92%, var(--acc2)) 100%) !important;
+   background-attachment: fixed !important;}
 /* ogni pagina entra "a cascata": un elemento dopo l'altro */
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div {animation: entra .5s cubic-bezier(.2,.7,.2,1) both;}
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(2) {animation-delay: 90ms;}
