@@ -173,7 +173,7 @@ fun Opzioni() {
         if (esito.isNotEmpty()) Text(esito, style = Testo.corpo, color = c.acc)
         TitoloSezione("Bot su Telegram")
         Messaggio("**/stato** · **/resoconto** · **/stop** (non apre nuove operazioni) · **/riprendi**")
-        Text("Tutor Trading 3.0 · app nativa · scopo didattico, non è consulenza finanziaria", style = Testo.piccolo, color = c.muto,
+        Text("Tutor Trading 3.1 · app nativa · scopo didattico, non è consulenza finanziaria", style = Testo.piccolo, color = c.muto,
              modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
     }
 }
