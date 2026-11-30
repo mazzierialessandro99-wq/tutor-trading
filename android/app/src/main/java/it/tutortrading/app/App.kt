@@ -123,6 +123,8 @@ fun AppTutor(s: Stato = viewModel()) {
     val c = C
     val pager = rememberPagerState(pageCount = { PAGINE.size })
     val scope = rememberCoroutineScope()
+    val ctxApp = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { Aggiorna.controlla(ctxApp) }
     LaunchedEffect(pager.currentPage) { s.pagina = pager.currentPage }
     LaunchedEffect(s.richiestaPagina) { s.richiestaPagina?.let { pager.animateScrollToPage(it); s.richiestaPagina = null } }
     BackHandler(enabled = s.mercatoAperto != null || s.lezioneAperta != null || pager.currentPage != 0) {
@@ -147,6 +149,7 @@ fun AppTutor(s: Stato = viewModel()) {
                         .clickable { scope.launch { pager.animateScrollToPage(i) } })
                 }
             }
+            BannerAggiornamento()
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondBoundsPageCount = 2) { p ->
                 when (p) {
                     0 -> PaginaHome(s)

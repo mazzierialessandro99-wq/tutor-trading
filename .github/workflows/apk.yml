@@ -26,7 +26,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Firma stabile (se c'è il segreto FIRMA_APK)
+        env:
+          FIRMA_APK: ${{ secrets.FIRMA_APK }}
+        run: |
+          if [ -n "$FIRMA_APK" ]; then
+            pip install -q "cryptography>=44"
+            python strumenti/firma.py "$FIRMA_APK" "$RUNNER_TEMP/firma.p12" "$FIRMA_APK"
+            echo "FIRMA_FILE=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+            echo "FIRMATA=si" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Manca il segreto FIRMA_APK: APK firmato con una chiave provvisoria (per aggiornare va disinstallata la vecchia app)"
+          fi
       - name: Costruisci l'APK
+        env:
+          FIRMA_APK: ${{ secrets.FIRMA_APK }}
         run: gradle -p android assembleRelease --no-daemon
       - name: Salva l'APK come allegato della costruzione
         uses: actions/upload-artifact@v4
@@ -40,4 +54,8 @@ jobs:
           gh release view app-android >/dev/null 2>&1 || \
             gh release create app-android --title "App Android" --latest \
               --notes "App Android del Tutor di Trading. Scarica TutorTrading.apk dal telefono e installala (consenti l'installazione da questa fonte)."
-          gh release upload app-android TutorTrading.apk --clobber
+          codice=$(grep -oP 'versionCode \K\d+' android/app/build.gradle)
+          nome=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
+          python3 -c "import json,sys; json.dump({'versionCode': int(sys.argv[1]), 'versionName': sys.argv[2], 'firmata': sys.argv[3] == 'si', 'note': open('android/novita.txt').read().strip()}, open('versione.json', 'w'), ensure_ascii=False)" "$codice" "$nome" "${FIRMATA:-no}"
+          cat versione.json
+          gh release upload app-android TutorTrading.apk versione.json --clobber
