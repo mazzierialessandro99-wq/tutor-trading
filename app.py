@@ -193,6 +193,28 @@ p, li {line-height: 1.5;}
 .num {flex: 0 0 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 15%, transparent);
       color: var(--acc); font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center;}
 [data-testid="stExpander"] details {border-radius: 18px; background: var(--surf); border-color: var(--bordo);}
+
+/* animazioni: le schede entrano dolcemente, i pulsanti rispondono al tocco */
+@keyframes entra {from {opacity: 0; transform: translateY(10px);} to {opacity: 1; transform: none;}}
+@keyframes cresce {from {transform: scaleX(0);} to {transform: scaleX(1);}}
+.card, .lista-card, .bot-card, .sem, .stop, .avviso, .mini, .saldo, .var, .chips, .prof {animation: entra .45s cubic-bezier(.2,.7,.2,1) both;}
+.griglia2 .mini:nth-child(2) {animation-delay: .06s;} .griglia2 .mini:nth-child(3) {animation-delay: .12s;}
+.griglia2 .mini:nth-child(4) {animation-delay: .18s;} .griglia2 .mini:nth-child(5) {animation-delay: .24s;}
+.griglia2 .mini:nth-child(6) {animation-delay: .30s;}
+.barra-ob {transform-origin: left; animation: cresce 1s cubic-bezier(.2,.7,.2,1) .2s both;}
+.stButton button, [data-testid="stBaseButton-pills"], [data-testid="stBaseButton-pillsActive"] {transition: transform .12s, filter .12s;}
+.stButton button:active {transform: scale(.96);}
+[class*="st-key-tap_"]:active {background: var(--surf2); border-radius: 14px;}
+.msg {animation: entra .35s ease-out both;}
+
+/* "il professore spiega": riquadri di spiegazione, chiusi finché non servono */
+[class*="st-key-prof_"] details {background: color-mix(in srgb, var(--acc) 7%, var(--surf)) !important;
+     border: 1px dashed color-mix(in srgb, var(--acc) 45%, transparent) !important; border-radius: 16px !important;}
+[class*="st-key-prof_"] summary p {font-size: .86rem !important; color: var(--acc) !important; font-weight: 600;}
+[class*="st-key-prof_"] p, [class*="st-key-prof_"] li {font-size: .9rem; color: var(--testo2);}
+.leg {display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; font-size: .85rem; color: var(--testo2);}
+.leg i {display: inline-block; width: 18px; height: 3px; border-radius: 2px;}
+.leg i.tr {background: repeating-linear-gradient(90deg, var(--acc) 0 4px, transparent 4px 7px);}
 </style>
 """, unsafe_allow_html=True)
 
@@ -433,6 +455,19 @@ def sezione(titolo: str, destra: str = ""):
     st.markdown(f'<div class="sez"><h3>{titolo}</h3><span>{destra}</span></div>', unsafe_allow_html=True)
 
 
+def professore(chiave: str, testo: str, titolo: str = "Come si legge"):
+    """Spiegazione 'da professore', chiusa finché non serve."""
+    with st.container(key=f"prof_{chiave}"):
+        with st.expander(f":material/school: {titolo}"):
+            st.markdown(testo, unsafe_allow_html=True)
+
+
+def legenda(*voci: tuple[str, str]) -> str:
+    """voci: (stile css della linea, testo)."""
+    return '<div style="margin:2px 0 6px">' + "".join(f'<span class="leg"><i style="{c}"></i>{t}</span>' if not c.startswith(".")
+                                                      else f'<span class="leg"><i class="{c[1:]}"></i>{t}</span>' for c, t in voci) + "</div>"
+
+
 def card(html: str):
     st.markdown(f'<div class="card">{html}</div>', unsafe_allow_html=True)
 
@@ -501,6 +536,11 @@ def schermata_home():
     if len(storia) >= 2 and max(valori) - min(valori) > max(cap0 * .001, 1):     # solo se si è mosso davvero
         s = pd.Series([float(x[1]) for x in storia], index=pd.to_datetime([x[0] for x in storia], utc=True))
         st.plotly_chart(grafico_linea(s, 160, base=cap0), width="stretch", config={"displayModeBar": False, "staticPlot": True})
+        professore("home_grafico", f"""
+- La **linea** è il conto nel tempo, misurato a ogni giro del bot (ogni 30 minuti). **Verde** se oggi sei sopra la partenza, **rossa** se sotto.
+- La **linea tratteggiata** è il punto di partenza del piano ({num(float(base or cap0), 0)} €): tutto quello che sta sopra è guadagno, sotto è perdita.
+- Le piccole onde sono normali: le posizioni aperte salgono e scendono ogni giorno. Conta la direzione su settimane, non sulle ore.
+""", "Come si legge il grafico del conto")
 
     if (m or {}).get("tensione"):
         st.markdown(f'<div class="avviso" style="--c:{T["giu"]}"><span class="ic">🌩️</span><div class="r-c"><div class="r-t">Mercati in tensione</div>'
@@ -530,6 +570,18 @@ def schermata_home():
                 f'<span class="dot" style="background:{col}"></span><span class="nota">{etichetta}</span></div>'
                 f'<div class="txt" style="margin-top:3px">{frase}</div></div></div>', unsafe_allow_html=True)
     st.button("Parla con il bot", icon=":material/chat_bubble:", on_click=vai, args=("chat",), width="stretch", type="primary")
+    professore("home_bot", """
+Il bot lavora **da solo sul conto Demo** con due strategie separate:
+
+1. **Palestra** — operazioni brevi (giorni o settimane). Entra quando il semaforo di un mercato diventa **verde**,
+   con **stop loss** a 2 ATR sotto l'ingresso (perdita massima circa l'1% del conto) e **take profit** al doppio
+   (guadagno circa il 2%). Se dopo 60 giorni di borsa non è successo niente, chiude comunque.
+2. **Trend mensile** — portafoglio lento con 50.000 € dedicati. Il primo giorno di ogni mese tiene i mercati che salgono
+   da 6 mesi e lascia gli altri. Anche qui ogni posizione ha stop loss e take profit.
+
+Ogni 30 minuti controlla 83 mercati, salva tutto nella sua memoria e ti scrive su Telegram quando succede qualcosa.
+Lo fermi con **/stop** e lo fai ripartire con **/riprendi**.
+""", "Come lavora il bot")
 
     ob = float((m or {}).get("obiettivo") or PIANO.get("obiettivo", 0) or 0)
     if ob > cap0:
@@ -539,7 +591,7 @@ def schermata_home():
         card(f'<div style="display:flex;justify-content:space-between"><span class="t">Obiettivo +{perc:.0f}%</span>'
              f'<span class="nota">{num(ob, 0)} €</span></div>'
              f'<div style="height:8px;border-radius:99px;background:var(--surf2);margin:10px 0 6px;overflow:hidden">'
-             f'<div style="width:{max(q * 100, 2):.1f}%;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))"></div></div>'
+             f'<div class="barra-ob" style="width:{max(q * 100, 2):.1f}%;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))"></div></div>'
              f'<div class="nota">{q * 100:.0f}% del percorso · Palestra sul conto Demo</div>')
 
     pos = (m or {}).get("posizioni") or []
@@ -572,6 +624,13 @@ def schermata_home():
              + (" · le più care: " + ", ".join(f"{n} {num(abs(v))} €" for n, v in peggiori) if peggiori else "") + '</div>'
              '<div class="nota">Con un CFD le posizioni sono comprate "a prestito" e ogni notte si pagano gli interessi; '
              'con ETF o azioni vere no. Le tasse sui guadagni (26%) qui non sono contate.</div>')
+        professore("cfd", """
+- **CFD** (quello che usa Capital.com): non compri davvero l'azione, scommetti sul suo prezzo con soldi "prestati" dal broker.
+  Ogni notte in cui la posizione resta aperta paghi gli interessi su quel prestito: circa il **9% l'anno** del valore.
+- **ETF / azioni vere**: i soldi sono tuoi, niente prestito e quindi niente commissioni notturne.
+- La casella di destra mostra il risultato del bot **come se** avesse usato titoli veri. Più la differenza cresce,
+  più i CFD ti stanno costando. Per le strategie lente (trend mensile) la differenza diventa grande.
+""", "Che differenza c'è tra CFD e azioni vere?")
 
     # trend mensile: il portafoglio lento
     tr, pt = (m or {}).get("trend") or {}, (m or {}).get("posizioni_trend") or []
@@ -593,9 +652,21 @@ def schermata_home():
                                if any(not p.get("stop") or not p.get("tp") for p in pt if "stop" in p) else '')
                  + '<div class="nota">Esperimento sul Demo: con i CFD si pagano le commissioni notturne, '
                  'con ETF o azioni vere no.</div>')
+        professore("trend", """
+- **Cosa fa**: il primo giorno di ogni mese guarda quanto è salito ogni mercato negli **ultimi 6 mesi**. Tiene solo quelli in salita.
+- **Le percentuali** nelle etichette sono la parte dei 50.000 € messa su quel mercato: di più sui mercati **calmi**,
+  di meno su quelli **agitati** (cripto, gas…), così ognuno pesa sul rischio più o meno allo stesso modo.
+- **Quando esce**: a inizio mese se il trend si è girato, oppure prima se tocca lo **stop** (paracadute) o il **take profit**.
+- **Perché**: nei test su 10 anni è stata l'unica idea con un vantaggio solido (con ETF veri circa +10-12% l'anno,
+  con discese intorno al −20%). Con i CFD le commissioni notturne se ne mangiano quasi tutto.
+""", "Come funziona il trend mensile")
 
     decisioni = list(reversed((m or {}).get("decisioni") or []))[:8]
     sezione("Attività", "le decisioni del bot")
+    professore("attivita", """
+✅ operazione aperta · 🏁 chiusa (stop o take profit) · ❌ chiusa in perdita · ⏸️ segnale visto ma non aperto (il motivo è scritto accanto)
+· 🔬 semaforo verde solo studiato · ⏳ chiusa per tempo scaduto · 📅 ribilanciamento del trend · 🌩️ mercati in tensione · ⛔ limite di perdita raggiunto
+""", "Cosa vogliono dire le icone")
     if not decisioni:
         card('<div class="txt">Qui vedrai ogni decisione del bot: segnali visti, operazioni aperte o saltate, e il motivo.</div>')
     else:
@@ -634,6 +705,14 @@ def schermata_mercati():
                       key="cat", label_visibility="collapsed") or "Tutti"
     ordine = {"VERDE": 0, "GIALLO": 1, "ROSSO": 2}
     vis = sorted([r for r in righe if filtro == "Tutti" or r["cat"] == filtro], key=lambda r: (ordine[r["colore"]], r["nome"]))
+    professore("lista", """
+- **Pallino sul logo** = semaforo del mercato: 🟢 verde = occasione di acquisto secondo le regole, 🟡 giallo = aspettare,
+  🔴 rosso = trend negativo, non si compra.
+- **RSI** = quanto il prezzo è "tirato": sotto 30 è sceso tanto, sopra 70 è salito tanto. Le occasioni migliori sono tra 30 e 45
+  quando il trend è positivo.
+- **Mini grafico** = ultimi 60 giorni (verde se sale, rosso se scende). A destra il prezzo e la variazione di oggi.
+- Tocca un mercato per vedere grafico, tutor, stop loss consigliato e i passi su Capital.com.
+""", "Come si legge questa lista")
     with st.container(key="lista_mercati"):
         for r in vis:
             k = re.sub(r"[^A-Za-z0-9]", "", r["ticker"])
@@ -672,11 +751,38 @@ def dettaglio_mercato(nome: str, ticker: str):
     fig.add_trace(go.Scatter(x=ema.index, y=ema.values, mode="lines", line=dict(color=T["acc"], width=1.4, dash="dot"),
                              hovertemplate="EMA 200 %{y:,.2f}<extra></extra>"))
     lo, hi = float(min(serie.min(), ema.min())), float(max(serie.max(), ema.max()))
+    # se il bot ha un'operazione aperta su questo mercato, la disegno: ingresso, stop loss, take profit
+    mem = memoria() or {}
+    epic = capital.EPIC.get(ticker, "")
+    nome_cap = L.nome_capital(ticker, nome).lower()
+    mie = [p for p in (mem.get("posizioni") or []) + (mem.get("posizioni_trend") or [])
+           if p.get("livello") and (p.get("epic") == epic or nome_cap.split()[0] in str(p.get("nome", "")).lower())]
+    for p in mie[:2]:
+        for y, colore, etichetta in ((p.get("livello"), T["muto"], "ingresso"), (p.get("stop"), T["giu"], "stop loss"),
+                                     (p.get("tp"), T["su"], "take profit")):
+            if y:
+                fig.add_hline(y=float(y), line=dict(color=colore, width=1.2, dash="dash"),
+                              annotation_text=f"{etichetta} {prezzo(float(y))}", annotation_position="top left",
+                              annotation_font=dict(color=colore, size=11))
+                lo, hi = min(lo, float(y)), max(hi, float(y))
     fig.update_yaxes(range=[lo - (hi - lo) * .1, hi + (hi - lo) * .1])
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    st.markdown(legenda(("background:" + (T["su"] if serie.iloc[-1] >= serie.iloc[0] else T["giu"]), "prezzo"), (".tr", "EMA 200"))
+                + ("".join(f'<div class="avviso" style="--c:{T["acc"]}"><span class="ic">🤖</span><div class="txt"><b>Il bot ha un\'operazione '
+                           f'aperta qui</b>: {quote(float(p.get("size") or 0))} a {prezzo(float(p["livello"]))} · stop {prezzo(float(p.get("stop") or 0))}'
+                           f' · take profit {prezzo(float(p.get("tp") or 0))} · ora {euro_s(float(p.get("upl") or 0))}. Le linee tratteggiate '
+                           'sul grafico sono questi livelli.</div></div>' for p in mie[:2])), unsafe_allow_html=True)
     st.button(f"Chiedi al bot di {nome}", icon=":material/smart_toy:", width="stretch", key="chiedi_mercato",
               on_click=lambda: (ss.update(domanda=f"Analizza {nome}"), vai("chat")))
-    st.markdown('<div class="nota">Linea blu tratteggiata: la EMA 200, la direzione di fondo.</div>', unsafe_allow_html=True)
+    professore("grafico_" + ticker, f"""
+- La **linea colorata** è il prezzo di chiusura di ogni giorno nel periodo scelto (1M = un mese … 3A = tre anni).
+  È **verde** se nel periodo è salito, **rossa** se è sceso.
+- La **linea blu tratteggiata** è la **EMA 200**: la media dei prezzi degli ultimi 200 giorni circa, cioè la direzione di fondo.
+  Prezzo **sopra** = trend positivo (qui si può comprare), **sotto** = trend negativo (il semaforo è rosso).
+- Ora il prezzo è {"sopra" if v["close"] > v["ema"] else "sotto"} la EMA 200 del {num(abs(v["close"] / v["ema"] - 1) * 100, 1)}%.
+- Se il bot ha un'operazione aperta qui, vedi anche le linee di **ingresso**, **stop loss** (rossa) e **take profit** (verde).
+- Tieni premuto sul grafico per leggere il prezzo di un giorno preciso.
+""", "Come si legge il grafico")
 
     col = SEMAFORO[v["colore"]]
     st.markdown(f'<div class="sem" style="border-color:{col}"><span class="dot" style="background:{col};width:14px;height:14px;flex:0 0 14px"></span>'
@@ -687,6 +793,16 @@ def dettaglio_mercato(nome: str, ticker: str):
         for k, val, s in [("RSI", f"{v['rsi']:.0f}", "il momento"), ("ATR", num(v["atr"], 4 if v["close"] < 10 else 2), "movimento al giorno"),
                           ("EMA 200", prezzo(v["ema"]), "il trend"), ("Dalla EMA", f"{(v['close'] / v['ema'] - 1) * 100:+.1f}%".replace(".", ","), "distanza")])
                 + "</div>", unsafe_allow_html=True)
+    rsi_txt = ("molto basso: il prezzo è sceso tanto, potrebbe essere un crollo più che una pausa" if v["rsi"] < L.RSI_MIN else
+               "nella zona buona: il prezzo ha fatto una pausa" if v["rsi"] <= L.RSI_MAX else
+               "alto: il prezzo è salito tanto, meglio non inseguirlo" if v["rsi"] >= L.RSI_TIRATO else "neutro: né pausa né eccesso")
+    professore("numeri_" + ticker, f"""
+- **RSI {v['rsi']:.0f}** → {rsi_txt}. Il bot cerca un RSI tra {L.RSI_MIN} e {L.RSI_MAX} che **risale**, in un trend positivo.
+- **ATR {num(v['atr'], 4 if v['close'] < 10 else 2)}** → in una giornata normale questo mercato si muove di circa questa cifra.
+  Lo stop si mette a 2 ATR, cioè fuori dal "rumore" di due giornate normali.
+- **EMA 200 {prezzo(v['ema'])}** → la direzione di fondo (vedi il grafico).
+- **Dalla EMA** → quanto il prezzo è lontano dalla sua media. Se è troppo vicino (meno di 1 ATR) il trend è incerto: semaforo giallo.
+""", "Cosa vogliono dire questi numeri")
 
     lista = notizie_di(ticker)
     ev = eventi.evento_vicino(ticker, pd.Timestamp.now().date())
@@ -711,6 +827,15 @@ def dettaglio_mercato(nome: str, ticker: str):
     metodi = [x for x in coach.metodi_stop(s, ss.capitale * cambio, rischio) if x["distanza"] > 0]
     cons = next((x for x in metodi if x["consigliato"]), metodi[0])
     sezione("Dove mettere lo stop loss")
+    professore("stop_" + ticker, """
+Lo **stop loss** è il prezzo a cui l'operazione si chiude da sola in perdita. Si decide **prima** di entrare.
+- **Volatilità (2 ATR)**: distanza pari a due giornate normali di movimento. È la regola standard del bot.
+- **Minimo recente**: un po' sotto il prezzo più basso degli ultimi 10 giorni. Se il prezzo scende lì sotto, l'idea era sbagliata.
+- **Percentuale**: una distanza fissa in %. Semplice, ma non tiene conto di quanto si muove il mercato.
+
+**La quantità viene dallo stop**: più lontano lo metti, meno quote compri, così la perdita massima resta sempre la stessa
+(l'1% del conto). Il **take profit** sta al doppio della distanza: vincendo 1 volta su 3 sei già in pari.
+""", "Come scelgo lo stop loss?")
     brevi = {"atr": "Volatilità", "struttura": "Minimo recente", "percentuale": "Percentuale"}
     scelta = st.segmented_control("Stop", [x["chiave"] for x in metodi], default=cons["chiave"], required=True,
                                   format_func=lambda k: brevi.get(k, k), key=f"stop_{ticker}", label_visibility="collapsed", width="stretch")
@@ -862,13 +987,82 @@ Con take profit al doppio dello stop (1:2) basta vincere circa 1 volta su 3 per 
 ]
 
 
+LEZIONI_DUBBI = [
+    ("savings", "Perché non chiudere appena sono a +600 €?", """
+Esempio con **10 operazioni**, rischiando 1.000 € ciascuna:
+
+| | Vinte | Perse | Risultato |
+|---|---|---|---|
+| Chiudo a **+600 €** | 6 × 600 = +3.600 € | 4 × 1.000 = −4.000 € | **−400 €** |
+| Aspetto il take profit **+2.000 €** | 4 × 2.000 = +8.000 € | 6 × 1.000 = −6.000 € | **+2.000 €** |
+
+Nel primo caso vinci più spesso **e perdi soldi**; nel secondo perdi più spesso **e guadagni**.
+Conta quanto guadagni quando vinci rispetto a quanto perdi quando sbagli. Lo abbiamo verificato sul passato:
+incassare metà a +1.000 € fa vincere più spesso ma, sui 20 mercati principali, fa perdere.
+"""),
+    ("trending_down", "Perché il bot non vende allo scoperto nei crolli?", """
+Vendere allo scoperto vuol dire scommettere che il prezzo scenda. Lo abbiamo provato in **30 versioni** su 3 anni e 74 mercati:
+**hanno perso tutte**. Nei crolli i prezzi rimbalzano spesso e forte, e chi ha venduto viene buttato fuori dallo stop sul rimbalzo.
+In un crollo il bot **si protegge**: gli stop chiudono le posizioni, il semaforo diventa rosso e non compra più,
+e si ferma da solo se il conto perde più del 2% in un giorno.
+"""),
+    ("receipt_long", "Cosa sono le commissioni notturne dei CFD?", """
+Con un CFD non possiedi l'azione: Capital.com ti "presta" i soldi per la posizione e ogni notte ti fa pagare gli interessi,
+circa il **9% l'anno** del valore. Per un'operazione di pochi giorni è poco; per una tenuta mesi è tanto.
+Per questo il trend mensile con i CFD rende circa l'1% l'anno, con ETF veri circa il 10-12%. In Home trovi il confronto.
+"""),
+]
+
+GUIDE = [
+    ("tune", "Mettere o cambiare stop loss e take profit su Capital.com", """
+1. Apri **Portafoglio** e tocca l'operazione.
+2. Tocca **Modifica**.
+3. **Stop-loss**: accendi l'interruttore. Accanto puoi scegliere **Normale** o **Garantito** (il garantito chiude esattamente
+   al tuo prezzo anche se il mercato fa un salto, ma ha un piccolo costo se scatta).
+4. Nel menu sotto scegli **Livello di prezzo** (il più chiaro) e scrivi il prezzo: per un acquisto, **sotto** il prezzo attuale.
+5. **Take profit**: accendi l'interruttore, scegli **Livello di prezzo** e scrivi un prezzo **sopra** quello attuale.
+6. Tocca **Aggiorna le posizioni**.
+
+⚠️ Sulle operazioni del bot **non cambiare niente a mano**: rovini il suo conteggio. Se vedi "Multiplo" è perché su quel
+mercato ci sono più operazioni (per esempio una della Palestra e una del trend mensile) e l'app le mostra insieme.
+"""),
+    ("shopping_cart", "Aprire un'operazione come farebbe il bot", """
+1. In **Mercati** tocca il mercato: guarda il **semaforo** e il **tutor**.
+2. Se è verde, scorri fino a **"Su Capital.com, passo per passo"**: lì trovi i numeri esatti.
+3. Su Capital.com cerca lo strumento e tocca **Compra**.
+4. **Quantità (Contratti)**: scrivi quella calcolata dall'app (non quella proposta).
+5. Accendi **Stop-loss** e **Take profit** e scrivi le distanze indicate.
+6. Controlla la **checklist** in fondo alla pagina del mercato e conferma.
+"""),
+    ("send", "Usare il bot su Telegram", """
+- **/stato** — come sta il conto e cosa ha aperto il bot.
+- **/resoconto** — il riassunto della settimana.
+- **/stop** — il bot smette di aprire nuove operazioni (quelle aperte restano protette dai loro stop).
+- **/riprendi** — riparte.
+
+Dalle 23 alle 7 i messaggi arrivano **senza suono**. Il lunedì mattina arriva il resoconto della settimana.
+"""),
+    ("install_mobile", "Mettere l'app nella schermata Home del telefono", """
+1. Apri l'app in **Chrome** sul telefono.
+2. Tocca **⋮** (in alto a destra) → **Aggiungi a schermata Home**.
+3. Si apre a schermo intero come un'app vera.
+
+Il pannello **"Gestisci app"** in basso a destra lo vedi solo tu perché sei il proprietario e hai fatto l'accesso a Streamlit:
+chiudilo con la freccia **›**. Chi apre l'app senza accesso non lo vede.
+"""),
+]
+
+
 def schermata_impara():
-    testata("Impara", '<span class="pill">6 lezioni</span>')
+    testata("Impara", f'<span class="pill">{len(LEZIONI) + len(LEZIONI_DUBBI) + len(GUIDE)} lezioni</span>')
     st.markdown(f'<div class="bot-card" style="margin-top:0">{robot(44)}<div class="txt">Lezioni brevi, una alla volta. '
                 'Sono le stesse regole che seguo io quando opero. Se hai un dubbio, chiedimelo in <b>chat</b>.</div></div>',
                 unsafe_allow_html=True)
-    for icona, titolo, testo in LEZIONI:
-        with st.expander(f":material/{icona}: {titolo}"):
+    vista = st.segmented_control("Tipo", ["Le basi", "I tuoi dubbi", "Guide pratiche"], default="Le basi", required=True,
+                                 key="impara_vista", label_visibility="collapsed", width="stretch")
+    elenco = {"Le basi": LEZIONI, "I tuoi dubbi": LEZIONI_DUBBI, "Guide pratiche": GUIDE}[vista]
+    for i, (icona, titolo, testo) in enumerate(elenco, 1):
+        with st.expander(f":material/{icona}: {i}. {titolo}"):
             st.markdown(testo)
     sezione("Calcolatrice della posizione")
     with st.container(border=True):
@@ -948,6 +1142,13 @@ def schermata_altro():
                 return
             st.plotly_chart(grafico_linea(r["curva"], 200, base=float(P.get("capitale", 1000))), width="stretch",
                             config={"displayModeBar": False})
+            professore("backtest", """
+- La **linea** è come sarebbe cambiato il capitale seguendo le regole del semaforo negli ultimi 3 anni, con spread e
+  commissioni notturne. La **tratteggiata** è il capitale di partenza.
+- **Risultato** = guadagno o perdita totale. **All'anno** = lo stesso, diviso per anno.
+- **Vinte** = percentuale di operazioni chiuse in guadagno. Da sola non basta: conta quanto vinci rispetto a quanto perdi.
+- **Discesa peggiore** = la perdita più grande dal punto più alto. È quanto devi essere pronto a sopportare senza cambiare le regole.
+""", "Come si legge la verifica sul passato")
             giudizio, spiegazione = backtest.verdetto(r)
             st.markdown('<div class="griglia2">' + "".join(
                 f'<div class="mini"><div class="k">{k}</div><div class="v">{val}</div></div>'
