@@ -1,1 +1,1 @@
-Si aggiorna da sola; collegamento a Capital.com verificato; IA scaricata più veloce.
+Firma fissa: da ora gli aggiornamenti si installano sopra, senza disinstallare.
