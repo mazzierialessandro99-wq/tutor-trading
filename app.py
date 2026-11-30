@@ -197,6 +197,39 @@ p, li {line-height: 1.5;}
       color: var(--acc); font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center;}
 [data-testid="stExpander"] details {border-radius: 18px; background: var(--surf); border-color: var(--bordo);}
 
+/* sfondo con luci colorate (stile app bancaria) */
+.stApp {background:
+   radial-gradient(900px 420px at 0% -8%, color-mix(in srgb, var(--acc) 26%, transparent), transparent 65%),
+   radial-gradient(700px 420px at 105% 8%, color-mix(in srgb, var(--acc2) 22%, transparent), transparent 65%),
+   var(--bg) !important; background-attachment: fixed !important;}
+/* ogni pagina entra "a cascata": un elemento dopo l'altro */
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div {animation: entra .5s cubic-bezier(.2,.7,.2,1) both;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(2) {animation-delay: 90ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(3) {animation-delay: 135ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(4) {animation-delay: 180ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(5) {animation-delay: 225ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(6) {animation-delay: 270ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(7) {animation-delay: 315ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(8) {animation-delay: 360ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(9) {animation-delay: 405ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(10) {animation-delay: 450ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(11) {animation-delay: 495ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(12) {animation-delay: 540ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(13) {animation-delay: 585ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(14) {animation-delay: 630ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(15) {animation-delay: 675ms;}
+.stMainBlockContainer > div > [data-testid="stVerticalBlock"] > .st-key-navbar {animation: none;}
+.st-key-navbar {backdrop-filter: blur(14px); background: color-mix(in srgb, var(--surf) 82%, transparent) !important;}
+.st-key-navbar button[aria-checked="true"] [data-testid="stIconMaterial"] {animation: salta .45s cubic-bezier(.3,1.6,.5,1);}
+@keyframes salta {0% {transform: translateY(0) scale(1);} 40% {transform: translateY(-5px) scale(1.18);} 100% {transform: none;}}
+.card, .lista-card, .mini, .stop, .sem, [class*="st-key-lista_"] {backdrop-filter: blur(6px);
+   background: color-mix(in srgb, var(--surf) 88%, transparent) !important;}
+.bot-card {position: relative; overflow: hidden;}
+.bot-card:after {content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+   background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.10) 50%, transparent 70%);
+   background-size: 250% 100%; animation: riflesso 4.5s ease-in-out infinite;}
+@keyframes riflesso {0% {background-position: 150% 0;} 60%, 100% {background-position: -100% 0;}}
+
 /* animazioni: le schede entrano dolcemente, i pulsanti rispondono al tocco */
 @keyframes entra {from {opacity: 0; transform: translateY(10px);} to {opacity: 1; transform: none;}}
 @keyframes cresce {from {transform: scaleX(0);} to {transform: scaleX(1);}}
@@ -458,6 +491,74 @@ def sezione(titolo: str, destra: str = ""):
     st.markdown(f'<div class="sez"><h3>{titolo}</h3><span>{destra}</span></div>', unsafe_allow_html=True)
 
 
+def hero_conto(reale: float, diff: float, partenza: float, valori: list[float], perc: float):
+    """Scheda del conto stile app bancaria: il numero 'conta' fino al saldo e la linea si disegna da sinistra."""
+    su = diff >= 0
+    col = T["su"] if su else T["giu"]
+    v = valori[-160:] if len(valori) >= 2 else [partenza, reale]
+    lo, hi = min(min(v), partenza), max(max(v), partenza)
+    pad = (hi - lo) * .12 or 1
+    lo, hi = lo - pad, hi + pad
+    W, H = 360, 120
+    xs = [i * W / (len(v) - 1) for i in range(len(v))]
+    ys = [H - (y - lo) / (hi - lo) * H for y in v]
+    linea = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y) in enumerate(zip(xs, ys)))
+    area = linea + f" L{W},{H} L0,{H} Z"
+    yb = H - (partenza - lo) / (hi - lo) * H
+    testo2, muto = T["testo2"], T["muto"]
+    html = f"""
+<style>
+*{{box-sizing:border-box;margin:0;font-family:Inter,system-ui,sans-serif}}
+body{{background:transparent}}
+.h{{position:relative;overflow:hidden;border-radius:26px;padding:18px 18px 8px;color:{T['testo']};
+   background:linear-gradient(140deg,color-mix(in srgb,{T['acc']} 38%,{T['surf']}),color-mix(in srgb,{T['acc2']} 30%,{T['surf']}) 55%,{T['surf']});
+   border:1px solid color-mix(in srgb,{T['acc']} 35%,transparent);
+   box-shadow:0 12px 40px -18px {T['acc']};animation:in .6s cubic-bezier(.2,.7,.2,1) both}}
+.h:before{{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.18),transparent 40%);
+   animation:luce 7s ease-in-out infinite}}
+@keyframes luce{{0%,100%{{transform:translate(-10%,-10%)}}50%{{transform:translate(15%,10%)}}}}
+@keyframes in{{from{{opacity:0;transform:translateY(14px) scale(.98)}}to{{opacity:1;transform:none}}}}
+.k{{font-size:13px;color:{testo2};display:flex;justify-content:space-between;align-items:center;position:relative}}
+.chip{{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:{T['testo']}}}
+.n{{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin:6px 0 2px;position:relative}}
+.n small{{font-size:22px;color:{muto};font-weight:700}}
+.d{{font-size:14px;font-weight:700;color:{col};position:relative}}
+.d span{{display:inline-block;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,{col} 18%,transparent);margin-left:6px}}
+svg{{display:block;width:100%;height:130px;margin-top:10px;position:relative}}
+.l{{fill:none;stroke:{col};stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:2000;stroke-dashoffset:2000;
+   animation:disegna 1.6s cubic-bezier(.3,.7,.2,1) .25s forwards;filter:drop-shadow(0 0 6px {col})}}
+.a{{fill:url(#g);opacity:0;animation:appari 1s ease .9s forwards}}
+.p{{fill:{col};opacity:0;animation:appari .4s ease 1.7s forwards}}
+.p2{{fill:{col};opacity:.35;transform-origin:{xs[-1]:.1f}px {ys[-1]:.1f}px;animation:pulsa 1.8s ease-out 1.8s infinite}}
+@keyframes disegna{{to{{stroke-dashoffset:0}}}} @keyframes appari{{to{{opacity:1}}}}
+@keyframes pulsa{{0%{{transform:scale(1);opacity:.45}}100%{{transform:scale(3.2);opacity:0}}}}
+.leg{{display:flex;justify-content:space-between;font-size:11px;color:{muto};padding:2px 2px 6px;position:relative}}
+</style>
+<div class="h">
+  <div class="k">Conto Demo · Capital.com <span class="chip">● Demo</span></div>
+  <div class="n"><span id="int">0</span><small>,<span id="dec">00</span> €</small></div>
+  <div class="d">{'▲' if su else '▼'} {num(abs(diff))} € dal bot<span>{'+' if su else '−'}{num(abs(perc))}%</span></div>
+  <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity=".35"/>
+      <stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="{W}" y1="{yb:.1f}" y2="{yb:.1f}" stroke="{muto}" stroke-width="1" stroke-dasharray="4 5"/>
+    <path class="a" d="{area}"/><path class="l" d="{linea}"/>
+    <circle class="p2" cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="4"/><circle class="p" cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="4"/>
+  </svg>
+  <div class="leg"><span>– – partenza {num(partenza, 0)} €</span><span>adesso</span></div>
+</div>
+<script>
+const fine={reale:.2f}, inizio=fine*0.985, t0=performance.now(), dur=1200;
+const f=n=>Math.floor(n).toLocaleString('it-IT');
+function passo(t){{const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3), v=inizio+(fine-inizio)*e;
+  document.getElementById('int').textContent=f(v);
+  document.getElementById('dec').textContent=String(Math.round((v%1)*100)).padStart(2,'0').slice(0,2);
+  if(k<1)requestAnimationFrame(passo);}}
+requestAnimationFrame(passo);
+</script>"""
+    components.html(html, height=330)
+
+
 def professore(chiave: str, testo: str, titolo: str = "Come si legge"):
     """Spiegazione 'da professore', chiusa finché non serve."""
     with st.container(key=f"prof_{chiave}"):
@@ -518,7 +619,7 @@ def schermata_home():
     m, ric = memoria(), memoria("ricerca_esito.json")
     etichetta, col, frase = stato_bot(m, ric)
     occhi = occhi_bot(m, ric)
-    st.markdown(f'<div class="top"><div class="top-l">{robot(40, occhi)}<h1>Ciao!</h1></div><span class="pill">● Conto Demo</span></div>',
+    st.markdown(f'<div class="top"><div class="top-l">{robot(40, occhi)}<h1>Ciao!</h1></div><span class="pill">{etichetta}</span></div>',
                 unsafe_allow_html=True)
     cap0 = float((m or {}).get("capitale_piano") or PIANO.get("capitale", 0))
     # solo i punti del piano attuale (prima c'era il vecchio piano da 500 €)
@@ -528,19 +629,17 @@ def schermata_home():
     # saldo vero del conto Demo = saldo all'avvio del piano + quello che ha fatto il bot da allora
     base = ((m or {}).get("obiettivo_traccia") or {}).get("base")
     reale = float(base) + diff if base else attuale
-    intero, dec = num(reale).split(",")
-    st.markdown(f'<div class="saldo-k">Conto Demo Capital.com</div>'
-                f'<div class="saldo">{intero}<small>,{dec} €</small></div>'
-                f'<div class="var" style="color:{T["su"] if diff >= 0 else T["giu"]}">{"▲" if diff >= 0 else "▼"} '
-                f'{num(abs(diff))} € fatti dal bot · {num(abs(diff) / cap0 * 100 if cap0 else 0)}%</div>'
-                + (f'<div class="nota" style="margin-top:2px">Il bot conta da {num(float(base))} €: le operazioni fatte a mano prima '
-                   f'non sono sue.</div>' if base else ""), unsafe_allow_html=True)
-    valori = [float(x[1]) for x in storia]
-    if len(storia) >= 2 and max(valori) - min(valori) > max(cap0 * .001, 1):     # solo se si è mosso davvero
-        s = pd.Series([float(x[1]) for x in storia], index=pd.to_datetime([x[0] for x in storia], utc=True))
-        st.plotly_chart(grafico_linea(s, 160, base=cap0), width="stretch", config={"displayModeBar": False, "staticPlot": True})
+    partenza = float(base) if base else cap0
+    valori = [float(x[1]) - cap0 + partenza for x in storia]
+    hero_conto(reale, diff, partenza, valori, diff / partenza * 100 if partenza else 0)
+    if base:
+        st.markdown(f'<div class="nota" style="margin:-6px 4px 2px">Il bot conta da {num(float(base))} €: le operazioni fatte a mano '
+                    'prima non sono sue.</div>', unsafe_allow_html=True)
+    if True:
         professore("home_grafico", f"""
+- Il **numero grande** è il saldo vero del conto Demo, lo stesso che vedi su Capital.com.
 - La **linea** è il conto nel tempo, misurato a ogni giro del bot (ogni 30 minuti). **Verde** se oggi sei sopra la partenza, **rossa** se sotto.
+  Il **puntino che pulsa** è il valore di adesso.
 - La **linea tratteggiata** è il punto di partenza del piano ({num(float(base or cap0), 0)} €): tutto quello che sta sopra è guadagno, sotto è perdita.
 - Le piccole onde sono normali: le posizioni aperte salgono e scendono ogni giorno. Conta la direzione su settimane, non sulle ore.
 """, "Come si legge il grafico del conto")
