@@ -15,6 +15,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -130,7 +133,10 @@ fun Opzioni() {
     val ctx = LocalContext.current
     val salvate = remember { Chiavi.leggi(ctx) }
     var api by remember { mutableStateOf("") }; var email by remember { mutableStateOf(salvate?.second ?: "") }; var pw by remember { mutableStateOf("") }
-    var claude by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var scaricando by remember { mutableStateOf(false) }
+    var progresso by remember { mutableStateOf(0f) }
+    var dettaglio by remember { mutableStateOf("") }
     var esito by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TitoloSezione("Capital.com (solo conto Demo)")
@@ -145,15 +151,25 @@ fun Opzioni() {
         Button({ if (api.isNotBlank() && email.isNotBlank() && pw.isNotBlank()) { Chiavi.salva(ctx, api, email, pw); esito = "✅ Chiavi di Capital.com salvate." }
                  else esito = "Compila tutti e tre i campi." }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
                colors = ButtonDefaults.buttonColors(containerColor = c.acc)) { Text("Salva chiavi Capital.com", color = c.bg) }
-        TitoloSezione("Claude (risposte alle domande complesse)")
-        Messaggio("Con una chiave dell'API di Claude il bot in chat ragiona davvero sui tuoi dati e risponde a domande complesse. " +
-                  "La crei su **console.anthropic.com** → API keys. Ogni domanda costa qualche centesimo. " +
-                  (if (ChiaveClaude.leggi(ctx) != null) "✅ Chiave già salvata." else "Non ancora inserita."))
-        OutlinedTextField(claude, { claude = it }, Modifier.fillMaxWidth(), label = { Text("Chiave API di Claude (sk-ant-…)") }, singleLine = true,
-                          visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(14.dp))
-        Button({ if (claude.startsWith("sk-ant-")) { ChiaveClaude.salva(ctx, claude); claude = ""; esito = "✅ Chiave di Claude salvata." }
-                 else esito = "La chiave di Claude inizia con sk-ant-." }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp),
-               colors = ButtonDefaults.buttonColors(containerColor = c.acc2)) { Text("Salva chiave Claude", color = c.bg) }
+        TitoloSezione("IA del telefono (domande complesse)")
+        val pronta = IALocale.pronta(ctx)
+        Messaggio("Un piccolo modello di intelligenza artificiale **open source che gira dentro il telefono**: niente abbonamenti né chiavi. " +
+                  "Prima di rispondere cerca online (notizie, Wikipedia) e usa i dati veri del bot. Si scarica **una volta sola**, circa **1-1,5 GB**: " +
+                  "meglio col Wi-Fi. È più semplice di un'IA da computer: per domande difficili può sbagliare, quindi controlla sempre." +
+                  (if (pronta) "\n✅ Installata: **${IALocale.nome(ctx) ?: "modello"}**." else ""))
+        if (scaricando) {
+            LinearProgressIndicator(progress = { progresso }, modifier = Modifier.fillMaxWidth().height(6.dp), color = c.acc)
+            Text(dettaglio, style = Testo.piccolo, color = c.muto)
+        } else Button({
+            scaricando = true; esito = ""
+            scope.launch {
+                try { IALocale.scarica(ctx) { p, d -> progresso = p; dettaglio = d }; esito = "✅ IA installata. Prova a farle una domanda nella scheda Bot." }
+                catch (e: Exception) { esito = "❌ Download non riuscito: ${e.message?.take(120)}" }
+                scaricando = false
+            }
+        }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = c.acc2)) {
+            Text(if (pronta) "Riscarica l'IA" else "Scarica l'IA (una volta sola)", color = c.bg)
+        }
         if (esito.isNotEmpty()) Text(esito, style = Testo.corpo, color = c.acc)
         TitoloSezione("Bot su Telegram")
         Messaggio("**/stato** · **/resoconto** · **/stop** (non apre nuove operazioni) · **/riprendi**")

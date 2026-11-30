@@ -101,16 +101,17 @@ fun ChatBot(s: Stato) {
     var pensa by remember { mutableStateOf(false) }
     fun chiedi(q: String) {
         if (q.isBlank() || pensa) return
-        val storia = chatMessaggi.toList()
         chatMessaggi.add(false to q)
-        val chiave = ChiaveClaude.leggi(ctx)
-        if (chiave == null) { chatMessaggi.add(true to rispondi(q, s)); return }
+        val rapida = rispondi(q, s)
+        // comandi brevi e suggerimenti: risposta immediata con le regole. Domande vere: l'IA del telefono + ricerche online
+        val complessa = rapida.startsWith("Non sono sicuro") || q.trim().split(Regex("\\s+")).size > 6
+        if (!complessa || !IALocale.pronta(ctx)) { chatMessaggi.add(true to rapida); return }
         pensa = true
         scope.launch {
-            val r = try { chiediClaude(chiave, q, storia, contesto(s)) }
-                    catch (e: Exception) { "Non riesco a ragionarci adesso (${e.message?.take(80)}). Ecco la risposta rapida:\n" + rispondi(q, s) }
+            val r = try { IALocale.rispondi(ctx, q, s) } catch (e: Exception) { "Non riesco a ragionarci adesso (${e.message?.take(80)}). Risposta rapida:\n$rapida" }
             chatMessaggi.add(true to r); pensa = false
         }
+    }
     }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), state = lista, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
@@ -127,9 +128,9 @@ fun ChatBot(s: Stato) {
             }
         }
         if (pensa) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Robot(26.dp); Larghezza(8.dp); Text("Sto ragionando…", style = Testo.piccolo, color = c.muto)
+            Robot(26.dp); Larghezza(8.dp); Text("Cerco online e ragiono…", style = Testo.piccolo, color = c.muto)
         }
-        if (ChiaveClaude.leggi(LocalContext.current) == null) Text("Risposte rapide. Per domande complesse aggiungi la chiave di Claude in Altro → Opzioni.",
+        if (!IALocale.pronta(LocalContext.current)) Text("Risposte rapide. Per le domande complesse scarica l'IA del telefono in Altro → Opzioni.",
             style = Testo.piccolo, color = c.muto, modifier = Modifier.padding(top = 6.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
             items(SUGGERIMENTI) { q -> Chip(q) { chiedi(q) } }
