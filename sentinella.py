@@ -655,6 +655,14 @@ def main():
                 del_trend = lambda p: p["dealId"] in deal_trend or (TREND.get("attivo") and p.get("tp") is None and p.get("stop") is None)
                 pos_trend = [p for p in posizioni if del_trend(p)]
                 posizioni = [p for p in posizioni if not del_trend(p)]
+                # le operazioni che apri TU a mano non sono del bot: le lascio stare e non le conto
+                if "miei" not in stato:                          # prima volta: quelle aperte ora sono tutte del bot
+                    stato["miei"] = [p["dealId"] for p in posizioni]
+                miei = set(stato["miei"])
+                pos_manuali = [p for p in posizioni if p["dealId"] not in miei]
+                posizioni = [p for p in posizioni if p["dealId"] in miei]
+                stato["posizioni_manuali"] = [{k: p.get(k) for k in ("nome", "epic", "size", "livello", "stop", "tp", "upl", "bid")}
+                                              for p in pos_manuali]
                 risultati = aggiorna_periodi(stato, conto["saldo"] + conto["pl_aperto"], ora)
                 blocco = limite_superato(risultati)
                 attuale = progresso(stato, conto["saldo"])
@@ -816,6 +824,8 @@ def main():
                                                             | {"data": ora.isoformat(timespec="minutes")})
                     messaggi.append(msg_aperta(nome, {"valuta": op["valuta"]}, op, v, op["rischio_eur"], len(posizioni)))
                     # la "lezione dal vivo": tutto quello che serve all'app per spiegare l'operazione passo per passo
+                    stato.setdefault("miei", []).append(op["dealId"])
+                    stato["miei"] = stato["miei"][-500:]
                     stato.setdefault("lezioni", []).append({
                         "id": op["dealId"], "nome": nome, "ticker": ticker, "ora": ora.isoformat(timespec="minutes"),
                         "livello": op["livello"], "stop": op["stop"], "tp": op["tp"], "size": op["size"],

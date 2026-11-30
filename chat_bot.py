@@ -11,7 +11,7 @@ import unicodedata
 import logica as L
 
 SUGGERIMENTI = ["Come va?", "Operazioni aperte", "Cosa c'è di verde oggi?", "Perché non operi?",
-                "Come metto lo stop loss?", "Come vanno le cripto?", "Notizie su Tesla", "Analizza l'oro"]
+                "Come metto lo stop loss?", "Come vanno le cripto?", "Notizie su Tesla", "Posso comprare oro?"]
 
 # parole chiave dei mercati (minuscole, senza accenti) -> nome nella lista dei mercati
 ALIAS = {
@@ -73,6 +73,14 @@ def rispondi(testo: str, ctx: dict) -> str:
         righe = "<br>".join(f"• {n['titolo'].replace('<', '&lt;')} <i>({n.get('fonte', '')})</i>" for n in lista[:5])
         return (f"Ultime notizie su <b>{nome}</b> (di solito in inglese):<br>{righe}<br>"
                 "Ricorda: quando le leggiamo noi, il prezzo di solito si è già mosso. Le uso per evitare guai, non per comprare.")
+    if nome and ha("compr", "apri", "aprire", "entrare", "entro", "conviene", "buona", "posso", "dovrei", "investire") and ctx.get("parere"):
+        g = ctx["parere"](nome)
+        if g:
+            righe = [f"<b>{nome}</b> · {g['emoji']} <b>{g['titolo']}</b>"]
+            righe += [f"✓ {x}" for x in g["pro"]] + [f"✕ {x}" for x in g["contro"]]
+            righe.append(f"Se entri: stop loss a <b>{g['stop']}</b>, take profit a <b>{g['tp']}</b>, circa <b>{g['quote']}</b> quote "
+                         f"rischiando l'1%. I passi esatti su Capital.com sono in <b>Mercati → {nome}</b>.")
+            return "<br>".join(righe)
     if nome:
         a = ctx["analizza"](nome)
         if not a:

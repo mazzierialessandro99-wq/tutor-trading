@@ -647,6 +647,36 @@ def lezioni_di(m: dict | None) -> list[dict]:
     return sorted(lez, key=lambda x: str(x.get("ora") or ""), reverse=True)
 
 
+def giudizio(v: dict, s: dict, evento: str | None, bot_qui: bool) -> tuple[str, str, str, list, list]:
+    """Il parere del bot su un acquisto oggi: (emoji, titolo, colore, motivi a favore, motivi contro)."""
+    pro, contro = [], []
+    sopra = (v["close"] / v["ema"] - 1) * 100
+    (pro if v["close"] > v["ema"] else contro).append(
+        f"Trend {'positivo' if v['close'] > v['ema'] else 'negativo'}: prezzo {'sopra' if sopra > 0 else 'sotto'} la EMA 200 del {num(abs(sopra), 1)}%.")
+    if L.RSI_MIN <= v["rsi"] <= L.RSI_MAX:
+        pro.append(f"RSI {v['rsi']:.0f}: il prezzo ha fatto una pausa, è il momento che il bot cerca.")
+    elif v["rsi"] >= L.RSI_TIRATO:
+        contro.append(f"RSI {v['rsi']:.0f}: è salito tanto e in fretta, spesso poi ritraccia. Comprare ora è inseguire.")
+    elif v["rsi"] < L.RSI_MIN:
+        contro.append(f"RSI {v['rsi']:.0f}: sta ancora cadendo forte, non è una semplice pausa.")
+    else:
+        contro.append(f"RSI {v['rsi']:.0f}: nessuna pausa in corso, l'ingresso sarebbe lontano dallo stop.")
+    if s["trend"] == "incerto":
+        contro.append("Il prezzo è troppo vicino alla EMA 200: lì i segnali sono spesso falsi.")
+    if evento:
+        contro.append(f"📅 {evento[:1].upper() + evento[1:]}.")
+    if s["vol"] == "alta":
+        contro.append("Volatilità alta: se entri, rischia la metà del solito (0,5%).")
+    if bot_qui:
+        contro.append("Il bot ha già un'operazione aperta qui: aprirne un'altra raddoppia il rischio sullo stesso mercato.")
+    if v["colore"] == "ROSSO":
+        return "⛔", "Da evitare oggi", T["giu"], pro, contro
+    if v["colore"] == "VERDE" and not evento and not bot_qui:
+        pro.append("Tutte le regole del semaforo sono rispettate.")
+        return "👍", "Buona occasione secondo le regole", T["su"], pro, contro
+    return "✋", "Meglio aspettare", SEMAFORO["GIALLO"], pro, contro
+
+
 def apri_lezione(i: str):
     ss.lezione, ss.passo_lez = i, 0
 
@@ -823,6 +853,21 @@ La barra va dallo **stop loss** (a sinistra, rosso) al **take profit** (a destra
 il **pallino** è il prezzo di adesso. Più il pallino va a destra, più l'operazione si avvicina a incassare;
 se arriva in fondo a sinistra, lo stop la chiude con la perdita decisa all'inizio.
 """, "Come si legge la barra")
+
+    # le operazioni aperte a mano dall'utente (il bot non le tocca)
+    manuali = (m or {}).get("posizioni_manuali") or []
+    if manuali:
+        sezione("Le tue operazioni", f"{len(manuali)} aperte da te")
+        for p in manuali:
+            upl = float(p.get("upl") or 0)
+            liv, sl, tp_ = float(p.get("livello") or 0), float(p.get("stop") or 0), float(p.get("tp") or 0)
+            ora_p = float(p.get("bid") or liv)
+            avviso = ("" if sl and tp_ else f'<div class="warn">⚠️ Manca {"lo stop loss" if not sl else "il take profit"}: '
+                      'impostalo subito (Impara → Guide pratiche).</div>')
+            st.markdown(f'<div class="op"><div class="riga" style="border:none;padding:0">{logo(p.get("nome") or "")}<div class="r-c">'
+                        f'<div class="r-t">{p.get("nome")}</div><div class="r-s">tua · {quote(float(p.get("size") or 0))} a {prezzo(liv)}</div></div>'
+                        f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div></div></div>'
+                        f'{barra_livelli(sl, tp_, liv, ora_p)}{avviso}</div>', unsafe_allow_html=True)
 
     # confronto con e senza CFD: le commissioni notturne pagate finora
     cn = (m or {}).get("costi_notte") or {}
@@ -1070,6 +1115,9 @@ def schermata_mercati():
                       key="cat", label_visibility="collapsed") or "Tutti"
     ordine = {"VERDE": 0, "GIALLO": 1, "ROSSO": 2}
     vis = sorted([r for r in righe if filtro == "Tutti" or r["cat"] == filtro], key=lambda r: (ordine[r["colore"]], r["nome"]))
+    st.markdown('<div class="avviso" style="--c:var(--acc)"><span class="ic">🤖</span><div class="txt"><b>Vuoi aprire un\'operazione?</b> '
+                'Tocca un mercato: il bot ti dice se è buona oggi e come impostarla su Capital.com, con stop e take profit.</div></div>',
+                unsafe_allow_html=True)
     professore("lista", """
 - **Pallino sul logo** = semaforo del mercato: 🟢 verde = occasione di acquisto secondo le regole, 🟡 giallo = aspettare,
   🔴 rosso = trend negativo, non si compra.
@@ -1107,6 +1155,19 @@ def dettaglio_mercato(nome: str, ticker: str):
                 f'<div class="saldo" style="font-size:2.2rem">{sim}{prezzo(v["close"])}</div>'
                 f'<div class="var" style="color:{T["su"] if var >= 0 else T["giu"]}">{"▲" if var >= 0 else "▼"} {num(abs(var))}% oggi</div>',
                 unsafe_allow_html=True)
+    s_g = coach.analizza(df)
+    ev_g = eventi.evento_vicino(ticker, pd.Timestamp.now().date())
+    mem_g = memoria() or {}
+    bot_qui = any(ticker_di(p) == ticker for p in (mem_g.get("posizioni") or []))
+    emo, titolo, colg, pro, contro = giudizio(v, s_g, ev_g, bot_qui)
+    st.markdown(f'<div class="card" style="border:1.5px solid {colg};background:linear-gradient(135deg,color-mix(in srgb,{colg} 16%,var(--surf)),var(--surf))!important">'
+                f'<div style="display:flex;align-items:center;gap:10px">{robot(40)}<div><div class="nota">Vuoi comprare? Il bot dice:</div>'
+                f'<div style="font-size:1.25rem;font-weight:800;color:{colg}">{emo} {titolo}</div></div></div>'
+                + (f'<ul class="ul si" style="margin-top:6px">' + "".join(f"<li>{x}</li>" for x in pro) + "</ul>" if pro else "")
+                + (f'<ul class="ul no">' + "".join(f"<li>{x}</li>" for x in contro) + "</ul>" if contro else "")
+                + '<div class="nota" style="margin-top:6px">' + ("Scorri giù: ti dico come impostarla su Capital.com, con i numeri."
+                   if emo == "👍" else "Più giù trovi comunque come la imposteresti, per allenarti.")
+                + ' Il bot oggi è in "palestra": le regole non garantiscono di vincere.</div></div>', unsafe_allow_html=True)
     periodo = st.segmented_control("Periodo", ["1M", "3M", "6M", "1A", "3A"], default="6M", required=True, key=f"per_{ticker}",
                                    label_visibility="collapsed", width="stretch")
     giorni = {"1M": 31, "3M": 92, "6M": 183, "1A": 365, "3A": 1095}[periodo]
@@ -1213,7 +1274,17 @@ Lo **stop loss** è il prezzo a cui l'operazione si chiude da sola in perdita. S
                     f'rischio {num(x["rischio"] / cambio)} €</div><div class="txt">{x["perche"]}</div>'
                     + (f'<div class="warn">{x["problema"]}</div>' if x["problema"] else "") + "</div>", unsafe_allow_html=True)
     tp = coach.take_profit(s, scelto)
+    sezione("Quanto vuoi rischiare?")
+    scelte = {"0,25%": 0.25, "0,5%": 0.5, "1% (come il bot)": 1.0}
+    if s["vol"] == "alta" or L.is_cripto(ticker):
+        scelte = {"0,25%": 0.25, "0,5% (consigliato qui)": 0.5, "1%": 1.0}
+    rq = st.pills("Rischio", list(scelte), default=[k for k in scelte if "bot" in k or "consigliato" in k][0],
+                  key=f"risk_{ticker}", label_visibility="collapsed") or list(scelte)[1]
+    rischio = scelte[rq]
     p = L.piano_distanza(ss.capitale * cambio, rischio, v["close"], scelto["distanza"])
+    st.markdown(f'<div class="nota">Su un conto da {num(ss.capitale, 0)} €: se lo stop scatta perdi circa <b>{num(p["perdita"] / cambio, 0)} €</b>, '
+                f'se arriva il take profit guadagni circa <b>{num(p["guadagno"] / cambio, 0)} €</b>. Il capitale si cambia in Altro → Opzioni.</div>',
+                unsafe_allow_html=True)
 
     sezione("Su Capital.com, passo per passo" if v["colore"] == "VERDE" else "Esercizio: se fosse verde")
     passi = [("Cerca", f"<b>{L.nome_capital(ticker, nome)}</b> e tocca il riquadro blu <b>Compra</b>"),
@@ -1253,6 +1324,22 @@ def analizza_per_chat(nome: str) -> dict | None:
             "consiglio": re.sub("<[^>]+>", "", fare[0]) if fare else "aspettare."}
 
 
+def parere_per_chat(nome: str) -> dict | None:
+    ticker = MERCATI.get(nome, (None, None))[0]
+    d = dati_di(ticker) if ticker else None
+    if d is None or len(d) < L.EMA_PERIODO + 50:
+        return None
+    df = prepara(d)
+    v, s_ = L.valuta(df), coach.analizza(df)
+    mem = memoria() or {}
+    emo, titolo, _, pro, contro = giudizio(v, s_, eventi.evento_vicino(ticker, pd.Timestamp.now().date()),
+                                           any(ticker_di(p) == ticker for p in (mem.get("posizioni") or [])))
+    metodi = coach.metodi_stop(s_, ss.capitale * cambio_eur(MERCATI[nome][1]), 1.0)
+    cons = next((m_ for m_ in metodi if m_["consigliato"]), metodi[0])
+    return {"emoji": emo, "titolo": titolo, "pro": pro, "contro": contro, "stop": prezzo(cons["stop"]),
+            "tp": prezzo(coach.take_profit(s_, cons)["tp"]), "quote": quote(cons["quote"])}
+
+
 def schermata_chat():
     m, ric = memoria(), memoria("ricerca_esito.json")
     etichetta, col, frase = stato_bot(m, ric)
@@ -1264,7 +1351,8 @@ def schermata_chat():
         ss.chat = [("bot", f"Ciao! 👋 Sono Sentinella, il tuo bot di trading. {frase}<br>"
                            "Chiedimi pure qualcosa, oppure tocca uno dei suggerimenti.")]
     ctx = {"memoria": m, "ricerca": ric, "piano": PIANO, "panoramica": panoramica(), "analizza": analizza_per_chat,
-           "notizie": lambda nome: notizie_di(MERCATI[nome][0]) if nome in MERCATI else [], "evento": eventi.evento_vicino}
+           "notizie": lambda nome: notizie_di(MERCATI[nome][0]) if nome in MERCATI else [], "evento": eventi.evento_vicino,
+           "parere": parere_per_chat}
 
     def chiedi(testo: str):
         ss.chat.append(("io", testo.replace("<", "&lt;")))
