@@ -101,6 +101,14 @@ class CapitalDemo(private val api: String, private val email: String, private va
         if (conf.optString("dealStatus") != "ACCEPTED") throw CapitalErrore("Ordine rifiutato: ${conf.optString("reason", conf.optString("dealStatus"))}")
         return conf.optDouble("level", 0.0)
     }
+
+    suspend fun ordineAttesa(epic: String, size: Double, livello: Double, stop: Double, tp: Double) {
+        val (d, _) = chiama("POST", "/workingorders", JSONObject().put("epic", epic).put("direction", "BUY").put("size", size)
+            .put("level", livello).put("type", "LIMIT").put("guaranteedStop", false).put("stopLevel", stop).put("profitLevel", tp))
+        val ref = d.optString("dealReference").ifEmpty { throw CapitalErrore("Ordine non accettato") }
+        val (conf, _) = chiama("GET", "/confirms/$ref")
+        if (conf.optString("dealStatus") != "ACCEPTED") throw CapitalErrore("Ordine rifiutato: ${conf.optString("reason", conf.optString("dealStatus"))}")
+    }
 }
 
 /** Arrotonda PER DIFETTO al passo consentito: mai più rischio di quello scelto. */

@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -129,7 +131,7 @@ fun DettaglioMercato(s: Stato, m: Mercato) {
     var periodo by remember { mutableStateOf("6M") }
     var metodoScelto by remember { mutableStateOf<String?>(null) }
     var rischioPct by remember { mutableStateOf(if (m.categoria == "Cripto") .5 else 1.0) }
-    var dialogo by remember { mutableStateOf(false) }
+    var ordine by remember { mutableStateOf<Ordine?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 40.dp),
                verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -241,25 +243,7 @@ fun DettaglioMercato(s: Stato, m: Mercato) {
             }
         }
         item {
-            TitoloSezione(if (se.colore() == Colore.VERDE) "Su Capital.com, passo per passo" else "Esercizio: se fosse verde")
-            Scheda {
-                listOf("Cerca" to "${m.nomeCapital} e tocca Compra", "Quantità (Contratti)" to quote(q),
-                       "Stop-loss" to "Livello di prezzo ${prezzo(se.ultimo - scelto.distanza)}", "Take profit" to "Livello di prezzo ${prezzo(tp)}",
-                       "Controlla" to "che in alto ci sia scritto Demo, poi conferma").forEachIndexed { k, (a, b) ->
-                    Row(Modifier.padding(vertical = 6.dp)) {
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(c.acc.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
-                            Text("${k + 1}", style = Testo.piccolo.copy(fontWeight = FontWeight.Bold), color = c.acc)
-                        }
-                        Column(Modifier.padding(start = 10.dp)) { Text(a, style = Testo.voce.copy(fontSize = 14.sp), color = c.testo); Text(b, style = Testo.corpo, color = c.testo2) }
-                    }
-                }
-            }
-        }
-        item {
-            Button({ dialogo = true }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                   colors = ButtonDefaults.buttonColors(containerColor = c.acc)) {
-                Text("Apri ${m.nome} sul Demo", style = Testo.voce, color = c.bg)
-            }
+            PreparaOperazione(s, m, se, botQui, scelto, rischioEuro, capitale, cambio) { o -> ordine = o }
         }
         if (news.isNotEmpty()) {
             item { TitoloSezione("Notizie", "per informarti") }
@@ -272,65 +256,166 @@ fun DettaglioMercato(s: Stato, m: Mercato) {
             }
         }
     }
-    if (dialogo) {
-        val se = serie
-        if (se != null) DialogoOrdine(s, m, se, metodiStop(se).let { l -> l.firstOrNull { it.chiave == metodoScelto } ?: l.firstOrNull { it.consigliato } ?: l.first() },
-                                      rischioPct, parere(se, m.ticker, s.memoria?.palestra?.any { mercatoDi(it) == m } == true)) { dialogo = false }
+    val sx = serie; val o = ordine
+    if (sx != null && o != null) DialogoOrdine(s, m, sx, o) { ordine = null }
+}
+
+/** Cosa mandare a Capital.com: distanze dal prezzo (così valgono anche se il prezzo del CFD è un po' diverso da Yahoo). */
+data class Ordine(val distStop: Double, val distTp: Double, val rischioEuro: Double, val limite: Double?, val controvoglia: Boolean)
+
+@Composable
+fun PreparaOperazione(s: Stato, m: Mercato, se: Serie, botQui: Boolean, consigliato: MetodoStop, rischioConsigliato: Double,
+                      capitale: Double, cambio: Double, apri: (Ordine) -> Unit) {
+    val c = C
+    val p = se.ultimo
+    val sim = if (m.valuta == "EUR") "€" else "$"
+    fun dec(x: Double) = if (abs(x) < 10) 4 else 2
+    fun txt(x: Double) = num(x, dec(x)).replace(".", "")
+    fun leggi(t: String) = t.trim().let { if (',' in it) it.replace(".", "").replace(",", ".") else it }.toDoubleOrNull()
+    var stopT by remember { mutableStateOf("") }
+    var tpT by remember { mutableStateOf("") }
+    var rischioT by remember { mutableStateOf("") }
+    fun consigliati() {
+        stopT = txt(p - consigliato.distanza); tpT = txt(p + RR * consigliato.distanza); rischioT = num(rischioConsigliato, 0).replace(".", "")
+    }
+    LaunchedEffect(consigliato.chiave, rischioConsigliato, m.ticker) { consigliati() }
+    val stop = leggi(stopT); val tp = leggi(tpT); val rischio = leggi(rischioT)
+    val v = controllaOperazione(se, m.ticker, botQui, m.categoria == "Cripto", capitale, cambio, stop, tp, rischio)
+    val dist = if (stop != null) p - stop else 0.0
+    val q = if (rischio != null && dist > 0) quantita(rischio, cambio, dist) else 0.0
+    val impegno = q * p / cambio
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TitoloSezione("Prepara l'operazione", "il bot ti controlla")
+        Messaggio("Ho già messo i **valori consigliati**. Puoi cambiarli: mentre scrivi ti dico se vanno bene. " +
+                  "Il prezzo ora è **$sim${prezzo(p)}**.")
+        Campo("Stop loss (prezzo)", stopT, if (stop != null && dist > 0) "Esci in perdita se scende di ${prezzo(dist)} (${num(dist / se.atr[se.n - 1], 1)} ATR). Consigliato: ${prezzo(p - consigliato.distanza)}"
+              else "Il prezzo a cui esci se va male: deve stare SOTTO ${prezzo(p)}") { stopT = it }
+        Campo("Take profit (prezzo)", tpT, if (tp != null && dist > 0 && tp > p) "Incassi se sale di ${prezzo(tp - p)}: ${num((tp - p) / dist, 1)} volte il rischio. Consigliato: 2 volte"
+              else "Il prezzo a cui incassi: deve stare SOPRA ${prezzo(p)}") { tpT = it }
+        Campo("Quanto rischi (€)", rischioT, "Quanto perdi se scatta lo stop. Massimo consigliato qui: ${num(capitale * v.rischioMaxPct / 100, 0)} € (${num(v.rischioMaxPct, 1)}% del conto)") { rischioT = it }
+        if (q > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Numerino("Quantità", quote(q), c.testo, Modifier.weight(1f))
+            Numerino("Se va male", "−${num(rischio ?: 0.0, 0)} €", c.giu, Modifier.weight(1f))
+            Numerino("Se va bene", "+${num((rischio ?: 0.0) * ((tp ?: p) - p) / dist, 0)} €", c.su, Modifier.weight(1f))
+        }
+        if (q > 0 && impegno > capitale * .3) Messaggio("Muovi circa **${num(impegno, 0)} €** di valore (il ${num(impegno / capitale * 100, 0)}% del conto) con la leva del CFD. " +
+            "Non è un errore: conta il rischio, cioè lo stop. Ma ricordati che ogni notte c'è un piccolo costo.")
+        Text("Consigliati", style = Testo.piccolo, color = c.acc, modifier = Modifier.clickable { consigliati() }.padding(4.dp))
+        val col = c.semaforo(v.colore)
+        Scheda(bordo = col.copy(alpha = .8f), sfondo = Brush.linearGradient(listOf(col.copy(alpha = .16f), c.surf.copy(alpha = .8f)))) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Robot(40.dp)
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("Il verdetto del bot", style = Testo.piccolo, color = c.muto)
+                    Text(v.titolo, style = Testo.voce.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = col)
+                }
+            }
+            TestoRicco(v.spiega, Modifier.padding(top = 8.dp))
+            v.male.forEach { TestoRicco("✕  $it", Modifier.padding(top = 6.dp)) }
+            if (v.condizioni.isNotEmpty()) Text("Condizioni", style = Testo.voce.copy(fontSize = 14.sp), color = c.semaforo(Colore.GIALLO), modifier = Modifier.padding(top = 10.dp))
+            v.condizioni.forEach { TestoRicco("→  $it", Modifier.padding(top = 6.dp)) }
+            v.bene.forEach { TestoRicco("✓  $it", Modifier.padding(top = 6.dp)) }
+        }
+        val base = Ordine(dist, (tp ?: p) - p, rischio ?: 0.0, null, false)
+        when (v.colore) {
+            Colore.VERDE -> Pulsante("Apri ${m.nome} sul Demo") { apri(base) }
+            Colore.GIALLO -> {
+                v.prezzoAttesa?.let { lim -> Pulsante("Metti l'ordine in attesa a ${prezzo(lim)}") { apri(base.copy(limite = lim)) } }
+                Pulsante("Apri subito lo stesso", secondario = true) { apri(base.copy(controvoglia = true)) }
+            }
+            Colore.ROSSO -> {
+                if (v.soloImpostazioni) Pulsante("Usa i valori consigliati") { consigliati() }
+                else Messaggio("Oggi qui **non si entra**. Torna quando il semaforo cambia: il bot ti avvisa su Telegram.")
+            }
+        }
+        Text("Su Capital.com a mano", style = Testo.voce.copy(fontSize = 14.sp), color = c.testo, modifier = Modifier.padding(top = 8.dp))
+        Text("Cerca ${m.nomeCapital} → Compra → Quantità ${quote(q)} → Stop-loss livello ${stop?.let { prezzo(it) } ?: "?"} → " +
+             "Take profit livello ${tp?.let { prezzo(it) } ?: "?"} → controlla che in alto ci sia scritto Demo → conferma.",
+             style = Testo.corpo, color = c.testo2)
     }
 }
 
 @Composable
-fun DialogoOrdine(s: Stato, m: Mercato, se: Serie, metodo: MetodoStop, rischioPct: Double, par: Parere, chiudi: () -> Unit) {
+private fun Campo(et: String, valore: String, aiuto: String, cambia: (String) -> Unit) {
+    val c = C
+    Column {
+        OutlinedTextField(valore, cambia, label = { Text(et) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(14.dp))
+        Text(aiuto, style = Testo.piccolo, color = c.muto, modifier = Modifier.padding(start = 4.dp, top = 3.dp))
+    }
+}
+
+@Composable
+fun Pulsante(testo: String, secondario: Boolean = false, azione: () -> Unit) {
+    val c = C
+    if (secondario) TextButton(azione, Modifier.fillMaxWidth()) { Text(testo, style = Testo.voce, color = c.muto) }
+    else Button(azione, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = c.acc)) { Text(testo, style = Testo.voce, color = c.bg) }
+}
+
+@Composable
+fun DialogoOrdine(s: Stato, m: Mercato, se: Serie, o: Ordine, chiudi: () -> Unit) {
     val c = C
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var stato by remember { mutableStateOf("") }
-    var capito by remember { mutableStateOf(par.emoji == "👍") }
+    var capito by remember { mutableStateOf(!o.controvoglia) }
     var lavoro by remember { mutableStateOf(false) }
+    var fatto by remember { mutableStateOf(false) }
     val chiavi = remember { Chiavi.leggi(ctx) }
-    val capitale = s.piano?.capitale ?: 100000.0
+    val entra = o.limite ?: se.ultimo
     AlertDialog(onDismissRequest = chiudi, containerColor = c.surf,
-        title = { Text("Apri ${m.nome} sul Demo", style = Testo.voce.copy(fontSize = 18.sp), color = c.testo) },
+        title = { Text(if (o.limite != null) "Ordine in attesa su ${m.nome}" else "Apri ${m.nome} sul Demo", style = Testo.voce.copy(fontSize = 18.sp), color = c.testo) },
         text = {
             Column {
                 if (chiavi == null) {
                     TestoRicco("Per aprire operazioni dall'app servono le chiavi di Capital.com: vai in **Altro → Opzioni** e inseriscile. " +
                                "Restano cifrate solo su questo telefono e l'app usa **solo il conto Demo**.")
                 } else {
-                    val dist = metodo.distanza
-                    TestoRicco("Compri circa **${quote(quantita(capitale * rischioPct / 100, s.cambio(m.valuta), dist))}** a circa **${prezzo(se.ultimo)}**.\n" +
-                               "Stop loss **${prezzo(se.ultimo - dist)}** · take profit **${prezzo(se.ultimo + RR * dist)}**.\n" +
-                               "Se va male **−${num(capitale * rischioPct / 100, 0)} €**, se va bene **+${num(capitale * rischioPct / 100 * RR, 0)} €**.")
-                    if (par.emoji != "👍") Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    TestoRicco((if (o.limite != null) "Compri **solo se il prezzo scende a ${prezzo(entra)}**. Se non ci arriva, non succede nulla: l'ordine resta in attesa e puoi cancellarlo da Capital.com.\n"
+                                else "Compri ora a circa **${prezzo(entra)}**.\n") +
+                               "Stop loss **${prezzo(entra - o.distStop)}** · take profit **${prezzo(entra + o.distTp)}**.\n" +
+                               "Se va male **−${num(o.rischioEuro, 0)} €**, se va bene **+${num(o.rischioEuro * o.distTp / o.distStop, 0)} €**.")
+                    if (o.controvoglia) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                         Checkbox(capito, { capito = it })
-                        Text("Il bot dice di aspettare: ho capito e la apro lo stesso (esercizio)", style = Testo.piccolo, color = c.testo2)
+                        Text("Il bot dice di rispettare le condizioni: ho capito e apro lo stesso", style = Testo.piccolo, color = c.testo2)
                     }
                     if (stato.isNotEmpty()) Text(stato, style = Testo.corpo, color = c.acc, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         },
         confirmButton = {
-            if (chiavi != null) TextButton(enabled = capito && !lavoro, onClick = {
+            if (chiavi != null && !fatto) TextButton(enabled = capito && !lavoro, onClick = {
                 lavoro = true; stato = "Mi collego a Capital.com…"
                 scope.launch {
                     try {
                         val br = CapitalDemo(chiavi.first, chiavi.second, chiavi.third)
                         br.accedi()
                         val st = br.trova(m) ?: throw CapitalErrore("Non trovo ${m.nome} su Capital.com.")
-                        if (!st.aperto) throw CapitalErrore("In questo momento il mercato è chiuso su Capital.com.")
+                        if (o.limite == null && !st.aperto) throw CapitalErrore("In questo momento il mercato è chiuso su Capital.com: puoi mettere un ordine in attesa, oppure riprova quando apre.")
                         val cambio = if (st.valuta == "EUR") 1.0 else s.eurusd
-                        val dist = maxOf(metodo.distanza, st.minDistanza)
-                        val size = minOf(arrotondaSize(capitale * rischioPct / 100 * cambio / dist, st.passo), st.maxSize)
-                        if (size < st.minSize) throw CapitalErrore("La quantità minima di Capital.com farebbe rischiare più di quanto hai scelto.")
+                        // il CFD può avere un prezzo un po' diverso da Yahoo: tengo le stesse proporzioni
+                        val k = if (se.ultimo > 0 && st.offer > 0) st.offer / se.ultimo else 1.0
+                        val dStop = maxOf(o.distStop * k, st.minDistanza)
+                        val dTp = maxOf(o.distTp * k, st.minDistanza)
+                        val size = minOf(arrotondaSize(o.rischioEuro * cambio / dStop, st.passo), st.maxSize)
+                        if (size < st.minSize) throw CapitalErrore("La quantità minima di Capital.com farebbe rischiare più di quanto hai scelto: alza il rischio o scegli un altro mercato.")
                         val dec = if (st.offer < 10) 5 else 2
                         fun arr(x: Double) = Math.round(x * Math.pow(10.0, dec.toDouble())) / Math.pow(10.0, dec.toDouble())
-                        val livello = br.compra(st.epic, size, arr(st.offer - dist), arr(st.offer + RR * dist))
-                        stato = "✅ Fatto! Operazione aperta a ${prezzo(if (livello > 0) livello else st.offer)}. La vedi in Home tra pochi minuti."
+                        if (o.limite != null) {
+                            val liv = arr(o.limite * k)
+                            br.ordineAttesa(st.epic, size, liv, arr(liv - dStop), arr(liv + dTp))
+                            stato = "✅ Ordine in attesa messo a ${prezzo(liv)}. Se il prezzo ci arriva, l'operazione si apre da sola con stop e take profit."
+                        } else {
+                            val livello = br.compra(st.epic, size, arr(st.offer - dStop), arr(st.offer + dTp))
+                            stato = "✅ Fatto! Operazione aperta a ${prezzo(if (livello > 0) livello else st.offer)}. Tra poco il bot la controlla e ti scrive su Telegram."
+                        }
+                        fatto = true
                     } catch (e: Exception) {
                         stato = "❌ ${e.message?.take(160)}"
                     } finally { lavoro = false }
                 }
-            }) { Text(if (lavoro) "Attendi…" else "Conferma e apri", color = c.acc) }
+            }) { Text(if (lavoro) "Attendi…" else "Conferma", color = c.acc) }
         },
-        dismissButton = { TextButton(chiudi) { Text("Chiudi", color = c.muto) } })
+        dismissButton = { TextButton(chiudi) { Text(if (fatto) "Chiudi" else "Annulla", color = c.muto) } })
 }

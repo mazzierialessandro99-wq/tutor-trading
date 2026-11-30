@@ -148,3 +148,74 @@ fun metodiStop(s: Serie): List<MetodoStop> {
 
 /** Quante quote comprare perché, se scatta lo stop, la perdita sia la cifra scelta. */
 fun quantita(rischioEuro: Double, cambio: Double, distanza: Double): Double = if (distanza > 0) rischioEuro * cambio / distanza else 0.0
+
+/** Il controllo dell'istruttore su un'operazione che stai preparando. */
+data class Verdetto(val colore: Colore, val titolo: String, val spiega: String, val bene: List<String>, val male: List<String>,
+                    val condizioni: List<String>, val prezzoAttesa: Double?, val rischioMaxPct: Double, val soloImpostazioni: Boolean)
+
+fun controllaOperazione(s: Serie, ticker: String, botQui: Boolean, cripto: Boolean, capitale: Double, cambio: Double,
+                        stop: Double?, tp: Double?, rischioEuro: Double?): Verdetto {
+    val i = s.n - 1; val p = s.close[i]; val atr = s.atr[i]; val r = s.rsi[i]
+    val bene = mutableListOf<String>(); val male = mutableListOf<String>(); val cond = mutableListOf<String>()
+    var blocco = false; var bloccoMercato = false
+    var attesa: Double? = null
+    var maxPct = if (cripto || s.volatilita == "alta") .5 else 1.0
+    // 1. il mercato: è il momento?
+    if (p < s.ema[i]) { male.add("Trend negativo: il prezzo è sotto la media di 200 giorni. Comprare ora è andare contro corrente."); blocco = true; bloccoMercato = true }
+    else if (p - s.ema[i] < DIST_MIN_EMA_ATR * atr) cond.add("Il prezzo è appena sopra la media di 200 giorni: aspetta che si allontani (sopra ${prezzo(s.ema[i] + DIST_MIN_EMA_ATR * atr * 1.5)}).")
+    else bene.add("Trend positivo: il prezzo è sopra la media di 200 giorni.")
+    if (!bloccoMercato) when {
+        r >= RSI_TIRATO || r > RSI_MAX -> {
+            attesa = maxOf(p - atr, s.ema[i] + DIST_MIN_EMA_ATR * atr)
+            cond.add("RSI ${r.toInt()}: ${if (r >= RSI_TIRATO) "è salito tanto e in fretta" else "non ha ancora fatto una pausa"}. " +
+                     "Meglio un **ordine in attesa a ${prezzo(attesa)}**: compri solo se il prezzo scende lì, con lo stop più vicino.")
+        }
+        r < RSI_MIN -> cond.add("RSI ${r.toInt()}: sta ancora cadendo forte. Aspetta il primo giorno in cui risale.")
+        s.colore() != Colore.VERDE -> cond.add("RSI ${r.toInt()} nella zona giusta ma ancora in discesa: aspetta il primo giorno in cui risale.")
+        else -> bene.add("RSI ${r.toInt()} in risalita dopo una pausa: è il momento che cerca il bot.")
+    }
+    eventoVicino(ticker)?.let { cond.add("📅 ${it.replaceFirstChar { c -> c.uppercase() }}: apri dopo, oppure rischia la metà."); maxPct = minOf(maxPct, .5) }
+    if (botQui) { cond.add("Il bot è già dentro questo mercato: se apri anche tu, rischia la metà."); maxPct = minOf(maxPct, .5) }
+    if (s.volatilita == "alta" && !cripto) bene.add("Volatilità alta: per questo il rischio massimo è 0,5%.")
+    // 2. le tue impostazioni
+    val dist = if (stop != null) p - stop else null
+    if (stop == null || dist == null || dist <= 0) { male.add("**Stop loss mancante o sopra il prezzo.** Senza stop un crollo può costare moltissimo."); blocco = true }
+    else {
+        val k = dist / atr
+        when {
+            k < 1 -> { male.add("Stop **troppo stretto** (${num(k, 1)} ATR): lo fa scattare il movimento normale di un giorno."); blocco = true }
+            k < 1.5 -> cond.add("Stop un po' stretto (${num(k, 1)} ATR): allargalo verso ${prezzo(p - STOP_ATR * atr)}.")
+            k > 4 -> cond.add("Stop molto largo (${num(k, 1)} ATR): va bene solo perché la quantità si riduce, ma esci tardi se sbagli.")
+            else -> bene.add("Stop a ${num(k, 1)} ATR: fuori dal rumore di tutti i giorni.")
+        }
+        if (tp == null || tp <= p) { male.add("**Take profit mancante o sotto il prezzo.** Serve un obiettivo per incassare."); blocco = true }
+        else {
+            val rr = (tp - p) / dist
+            when {
+                rr < 1 -> { male.add("Take profit a ${num(rr, 1)} volte il rischio: guadagni meno di quanto rischi."); blocco = true }
+                rr < 1.5 -> cond.add("Take profit a ${num(rr, 1)} volte il rischio: portalo almeno a ${prezzo(p + 1.5 * dist)}.")
+                rr > 4 -> cond.add("Take profit a ${num(rr, 1)} volte il rischio: molto lontano, lo raggiunge di rado.")
+                else -> bene.add("Take profit a ${num(rr, 1)} volte il rischio: se vinci, guadagni più di quanto rischi.")
+            }
+        }
+    }
+    if (rischioEuro == null || rischioEuro <= 0) { male.add("Scrivi quanti euro sei disposto a perdere se scatta lo stop."); blocco = true }
+    else {
+        val pct = rischioEuro / capitale * 100
+        when {
+            pct > 2 -> { male.add("Rischi il **${num(pct, 1)}%** del conto: troppo. Tre stop di fila e perdi più del 6%."); blocco = true }
+            pct > maxPct + 1e-6 -> cond.add("Rischi il ${num(pct, 1)}%: qui il massimo consigliato è ${num(maxPct, 1)}% (${num(capitale * maxPct / 100, 0)} €).")
+            else -> bene.add("Rischi il ${num(pct, 2)}% del conto (${num(rischioEuro, 0)} €): nei limiti.")
+        }
+    }
+    val soloImp = blocco && !bloccoMercato
+    return when {
+        blocco -> Verdetto(Colore.ROSSO, "⛔ Non aprire così",
+            if (bloccoMercato) "Il mercato non è nelle condizioni giuste: nessuna impostazione rende buona questa operazione oggi."
+            else "Le impostazioni hanno errori: correggi i punti in rosso (oppure usa i valori consigliati).", bene, male, cond, attesa, maxPct, soloImp)
+        cond.isNotEmpty() -> Verdetto(Colore.GIALLO, "✋ Apri solo a queste condizioni",
+            if (attesa != null) "La strada giusta è l'ordine in attesa: entri solo se il prezzo fa la pausa." else "Rispetta le condizioni qui sotto, altrimenti aspetta.",
+            bene, male, cond, attesa, maxPct, false)
+        else -> Verdetto(Colore.VERDE, "👍 Puoi aprire", "Mercato e impostazioni rispettano tutte le regole del bot.", bene, male, cond, null, maxPct, false)
+    }
+}

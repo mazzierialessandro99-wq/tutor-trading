@@ -578,6 +578,106 @@ def annota(stato: dict, ora: datetime, mercato: str, decisione: str, motivo: str
     stato["decisioni"] = stato["decisioni"][-150:]
 
 
+def controlla_manuali(stato: dict, pos_manuali: list[dict], dati: dict, conto: dict, eurusd: float,
+                      messaggi: list[str], ora: datetime):
+    """Le operazioni che apri TU: il bot le esamina come un istruttore e ti dice cosa va e cosa no.
+    Alla prima vista manda un controllo completo; poi avvisa solo se qualcosa cambia (stop mancante, trend rotto)."""
+    viste = stato.setdefault("manuali_viste", {})
+    mercati = L.mercati(PIANO)
+    per_epic = {C.EPIC.get(t, t): (n, t, v) for n, (t, v) in mercati.items()}
+    per_epic |= {e: next(((n, t, v) for n, (t, v) in mercati.items() if t == tk), None) for e, tk in stato.get("trend", {}).get("epic", {}).items()}
+    capitale = float(conto.get("saldo") or CAPITALE)
+    for p in pos_manuali:
+        deal = p["dealId"]
+        info = viste.setdefault(deal, {"vista": ora.isoformat(timespec="minutes"), "avviso_stop": p.get("stop") is None})
+        trovato = per_epic.get(p.get("epic")) or next(((n, t, v) for n, (t, v) in mercati.items()
+                                                       if p.get("nome") in (n, L.nome_capital(t, n))), None)
+        nome = p.get("nome") or p.get("epic")
+        ingresso, stop, tp, size = float(p.get("livello") or 0), p.get("stop"), p.get("tp"), float(p.get("size") or 0)
+        vendi = p.get("direzione") == "SELL"
+        righe_ok, righe_no, consigli = [], [], []
+        v = None
+        if trovato and trovato[1] in dati:
+            _, ticker, valuta = trovato
+            v = L.valuta(L.aggiungi_indicatori(dati[ticker]))
+            cambio = 1.0 if valuta == "EUR" else eurusd
+            atr = float(v["atr"])
+            # semaforo e trend
+            if vendi:
+                righe_no.append("È una <b>vendita allo scoperto</b>: nei test del bot andare al ribasso ha sempre perso. Per imparare, meglio solo acquisti.")
+            elif v["colore"] == "VERDE":
+                righe_ok.append("Semaforo <b>verde</b>: è proprio il momento che cerca il bot.")
+            elif v["colore"] == "GIALLO":
+                righe_no.append(f"Semaforo <b>giallo</b>: il trend regge ma il momento non è quello giusto (RSI {v['rsi']:.0f}).")
+                if v["rsi"] > L.RSI_MAX:
+                    consigli.append(f"La prossima volta aspetta una pausa: ingresso migliore verso {prezzo(float(v['close']) - atr)}.")
+            else:
+                righe_no.append("Semaforo <b>rosso</b>: il prezzo è sotto la media di 200 giorni, stai comprando contro corrente.")
+                consigli.append("Se l'idea non ti convince più, chiudere subito con una piccola perdita è una scelta sensata.")
+            ev = E.evento_vicino(ticker, ora.date()) if hasattr(E, "evento_vicino") else None
+            if ev:
+                righe_no.append(f"📅 {ev}: il prezzo può saltare oltre lo stop.")
+            # stop loss
+            if stop is None:
+                righe_no.append("<b>Manca lo stop loss</b>: se il mercato crolla non c'è nessun freno. È l'errore più grave.")
+                consigli.append(f"Metti lo stop a <b>{prezzo(ingresso - L.STOP_ATR * atr if not vendi else ingresso + L.STOP_ATR * atr)}</b> (2 ATR).")
+            else:
+                dist = abs(ingresso - float(stop))
+                k = dist / atr if atr else 0
+                rischio = size * dist / cambio
+                rp = rischio / capitale * 100 if capitale else 0
+                if k < 1:
+                    righe_no.append(f"Stop <b>troppo stretto</b> ({num(k, 1)} ATR): basta il movimento normale di un giorno per farlo scattare.")
+                elif k > 4:
+                    righe_no.append(f"Stop <b>molto largo</b> ({num(k, 1)} ATR): ok solo se hai comprato poche quote.")
+                else:
+                    righe_ok.append(f"Stop a {num(k, 1)} ATR: distanza sensata.")
+                if rp > 2:
+                    righe_no.append(f"Se scatta lo stop perdi circa <b>{euro(-rischio)}</b>, il {num(rp, 1)}% del conto: troppo (massimo 1%).")
+                    consigli.append(f"Per rischiare l'1% bastavano circa <b>{quote(size * capitale * .01 / rischio)}</b> quote.")
+                elif rp > 1.05:
+                    righe_no.append(f"Rischio {num(rp, 1)}% del conto ({euro(-rischio)}): sopra l'1% consigliato.")
+                else:
+                    righe_ok.append(f"Rischio {num(rp, 1)}% del conto ({euro(-rischio)}): nei limiti.")
+                if tp is None:
+                    righe_no.append("<b>Manca il take profit</b>: senza un obiettivo si tende a uscire troppo presto o troppo tardi.")
+                    consigli.append(f"Mettilo a <b>{prezzo(ingresso + L.RR * dist if not vendi else ingresso - L.RR * dist)}</b> (il doppio della distanza dello stop).")
+                else:
+                    rr = abs(float(tp) - ingresso) / dist if dist else 0
+                    (righe_ok if rr >= 1.5 else righe_no).append(
+                        f"Take profit a {num(rr, 1)} volte il rischio" + ("." if rr >= 1.5 else ": troppo poco, chi vince meno di quanto perde ha bisogno di indovinare quasi sempre."))
+        else:
+            if stop is None:
+                righe_no.append("<b>Manca lo stop loss</b>: se il mercato crolla non c'è nessun freno.")
+            righe_ok.append("Questo mercato non è tra quelli che sorveglio, quindi non so dirti se il momento è buono.")
+
+        if "controllata" not in info:
+            info["controllata"] = True
+            gravi = sum("Manca lo stop" in r or "rosso" in r or "troppo (massimo" in r for r in righe_no)
+            voto = "⛔ Da sistemare subito" if gravi else ("✋ Si può migliorare" if righe_no else "👍 Impostata bene")
+            testo = [f"🧑‍🏫 <b>Ho visto la tua operazione su {nome}</b>: {voto}"]
+            testo += [f"✓ {r}" for r in righe_ok] + [f"✕ {r}" for r in righe_no]
+            if consigli:
+                testo.append("\n<b>Cosa ti consiglio</b>\n" + "\n".join(f"→ {c}" for c in consigli))
+            testo.append("\nNon la tocco: è tua. Ti avviso se cambia qualcosa.")
+            messaggi.append("\n".join(testo))
+            annota(stato, ora, nome, "Controllo della tua operazione", voto, "🧑‍🏫")
+        else:
+            # dopo: avvisi solo quando qualcosa cambia
+            if stop is None and not info.get("avviso_stop"):
+                info["avviso_stop"] = True
+                messaggi.append(f"⚠️ La tua operazione su <b>{nome}</b> è ancora <b>senza stop loss</b>. Mettilo appena puoi.")
+            if v is not None and not vendi and v["colore"] == "ROSSO" and info.get("colore") not in (None, "ROSSO") and not info.get("avviso_trend"):
+                info["avviso_trend"] = True
+                messaggi.append(f"🔻 <b>{nome}</b>: il prezzo è sceso sotto la media di 200 giorni, il trend si è rotto. "
+                                "Il bot qui non terrebbe la posizione: valuta di chiuderla o di avvicinare lo stop.")
+        if v is not None:
+            info["colore"] = v["colore"]
+    aperti = {p["dealId"] for p in pos_manuali}
+    for d in [d for d in viste if d not in aperti]:
+        del viste[d]
+
+
 def collega_broker():
     if BROKER_SIMULATO:
         return C.CapitalSimulato(saldo=float(os.environ.get("SALDO_SIMULATO", "1000")))
@@ -663,6 +763,10 @@ def main():
                 posizioni = [p for p in posizioni if p["dealId"] in miei]
                 stato["posizioni_manuali"] = [{k: p.get(k) for k in ("nome", "epic", "size", "livello", "stop", "tp", "upl", "bid")}
                                               for p in pos_manuali]
+                try:
+                    controlla_manuali(stato, pos_manuali, dati, conto, eurusd, messaggi, ora)
+                except Exception as e:                      # un controllo non deve mai fermare il bot
+                    print(f"Controllo operazioni manuali non riuscito: {e}")
                 risultati = aggiorna_periodi(stato, conto["saldo"] + conto["pl_aperto"], ora)
                 blocco = limite_superato(risultati)
                 attuale = progresso(stato, conto["saldo"])
