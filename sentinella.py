@@ -238,7 +238,9 @@ def msg_aperta(nome: str, m: dict, op: dict, v: dict, rischio_eur: float, aperte
         f"Stop-loss <b>{prezzo(op['stop'], m['valuta'])}</b> · Take profit <b>{prezzo(op['tp'], m['valuta'])}</b>\n"
         f"Rischio ≈ {num(rischio_eur)} € · obiettivo ≈ {num(rischio_eur * L.RR)} €\n\n"
         f"Perché: {'il prezzo ha superato il massimo degli ultimi 55 giorni, con trend positivo' if CFG and CFG['strategia'] == 'rottura' else 'trend positivo e RSI a ' + format(v['rsi'], '.0f') + ' in risalita dopo una pausa'}.\n"
-        f"Posizioni aperte: {aperte}/{MAX_APERTE}. Per fermarmi scrivi /stop"
+        f"Posizioni aperte: {aperte}/{MAX_APERTE}. Per fermarmi scrivi /stop\n\n"
+        f"📚 <b>Lezione dal vivo</b>: nell'app (Home → Lezioni dal vivo) ti spiego passo per passo perché l'ho aperta, "
+        f"dove ho messo lo stop e quanto ho comprato.\n👉 {APP_URL}"
     )
 
 
@@ -685,6 +687,9 @@ def main():
                 else:
                     esito = f"chiusa in <b>perdita: {euro(euro_ris)}</b> ❌ (stop-loss): fa parte del gioco, era già messa in conto"
                 messaggi.append(f"🏁 <b>{info.get('nome', 'Operazione')}</b> {esito}\n{barra(attuale) if attuale is not None else ''}")
+                for le in stato.get("lezioni", []):
+                    if le.get("id") == deal:
+                        le.update(esito=euro_ris, chiusa=ora.isoformat(timespec="minutes"))
                 annota(stato, ora, info.get("nome", "Operazione"), "Operazione chiusa",
                        "risultato non disponibile" if euro_ris is None else f"risultato {euro(euro_ris)}",
                        "🏁" if euro_ris is None else ("✅" if euro_ris > 0 else "❌"))
@@ -810,6 +815,14 @@ def main():
                     stato.setdefault("registro", []).append({k: op[k] for k in ("nome", "size", "livello", "stop", "tp")}
                                                             | {"data": ora.isoformat(timespec="minutes")})
                     messaggi.append(msg_aperta(nome, {"valuta": op["valuta"]}, op, v, op["rischio_eur"], len(posizioni)))
+                    # la "lezione dal vivo": tutto quello che serve all'app per spiegare l'operazione passo per passo
+                    stato.setdefault("lezioni", []).append({
+                        "id": op["dealId"], "nome": nome, "ticker": ticker, "ora": ora.isoformat(timespec="minutes"),
+                        "livello": op["livello"], "stop": op["stop"], "tp": op["tp"], "size": op["size"],
+                        "rischio_eur": round(op["rischio_eur"], 2), "valuta": op["valuta"], "atr": float(v["atr"]),
+                        "ema": float(v["ema"]), "rsi": float(v["rsi"]), "close": float(v["close"]),
+                        "strategia": CFG.get("strategia", "ritracciamento")})
+                    stato["lezioni"] = stato["lezioni"][-40:]
                     annota(stato, ora, nome, "Operazione aperta" + (" (palestra)" if CFG.get("palestra") else ""),
                            f"{quote(op['size'])} contratti a {prezzo(op['livello'])}, stop {prezzo(op['stop'])}, "
                            f"take profit {prezzo(op['tp'])}", "✅")

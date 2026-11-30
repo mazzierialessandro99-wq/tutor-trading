@@ -230,6 +230,44 @@ p, li {line-height: 1.5;}
    background-size: 250% 100%; animation: riflesso 4.5s ease-in-out infinite;}
 @keyframes riflesso {0% {background-position: 150% 0;} 60%, 100% {background-position: -100% 0;}}
 
+/* barra stop → take profit delle operazioni */
+.livelli {margin: 8px 0 2px;}
+.livelli .bar {position: relative; height: 10px; border-radius: 99px;
+   background: linear-gradient(90deg, var(--giu) 0%, color-mix(in srgb, var(--giu) 35%, var(--surf2)) 33%,
+                               color-mix(in srgb, var(--su) 35%, var(--surf2)) 34%, var(--su) 100%);}
+.livelli .ing {position: absolute; top: -4px; width: 2px; height: 18px; background: var(--testo2); border-radius: 2px;}
+.livelli .ora {position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+   background: var(--testo); border: 3px solid var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 25%, transparent);
+   animation: scivola 1.1s cubic-bezier(.2,.7,.2,1) both;}
+@keyframes scivola {from {left: var(--da);}}
+.livelli .et {display: flex; justify-content: space-between; font-size: .72rem; color: var(--muto); margin-top: 6px;}
+.op {background: color-mix(in srgb, var(--surf) 88%, transparent); border: 1px solid var(--bordo); border-radius: 20px;
+     padding: 12px 14px; margin: 8px 0; animation: entra .45s cubic-bezier(.2,.7,.2,1) both;}
+/* lezione dal vivo */
+.passi {display: flex; gap: 6px; margin: 4px 0 12px;}
+.passi i {flex: 1; height: 5px; border-radius: 99px; background: var(--surf2); transition: background .3s;}
+.passi i.on {background: linear-gradient(90deg, var(--acc), var(--acc2));}
+.lez-h {font-size: .78rem; font-weight: 700; color: var(--acc); text-transform: uppercase; letter-spacing: .06em;}
+.lez-t {font-size: 1.35rem; font-weight: 800; color: var(--testo); margin: 2px 0 8px; letter-spacing: -.01em;}
+.check {display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--bordo);}
+.check:last-child {border-bottom: none;}
+.check b.ok {color: var(--su);} .check b.no {color: var(--giu);}
+.check .ic {flex: 0 0 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+   font-weight: 800; font-size: .85rem;}
+.formula {font-size: 1.05rem; font-weight: 700; color: var(--testo); background: var(--surf2); border-radius: 14px;
+   padding: 12px 14px; margin: 8px 0; text-align: center;}
+.scen {display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0;}
+.scen div {border-radius: 16px; padding: 12px; text-align: center;}
+.scen .v {font-size: 1.25rem; font-weight: 800;}
+[class*="st-key-lez_"] {position: relative;}
+[class*="st-key-lez_"] [class*="st-key-apri_"] {position: absolute !important; inset: 0; z-index: 3;}
+[class*="st-key-lez_"] [class*="st-key-apri_"] * {width: 100% !important; height: 100% !important;}
+[class*="st-key-lez_"] [class*="st-key-apri_"] button {opacity: 0;}
+[class*="st-key-lez_"] [data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
+.lezc {display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; margin: 6px 0;
+   background: linear-gradient(120deg, color-mix(in srgb, var(--acc) 14%, var(--surf)), var(--surf)); border: 1px solid var(--bordo);}
+.lezc .go {margin-left: auto; color: var(--acc); font-weight: 800; font-size: 1.2rem;}
+
 /* animazioni: le schede entrano dolcemente, i pulsanti rispondono al tocco */
 @keyframes entra {from {opacity: 0; transform: translateY(10px);} to {opacity: 1; transform: none;}}
 @keyframes cresce {from {transform: scaleX(0);} to {transform: scaleX(1);}}
@@ -439,6 +477,7 @@ def vai(pagina: str, mercato: tuple | None = None):
 
 def da_barra():
     ss.pagina = ss.barra
+    ss.lezione = None
     if ss.barra == "mercati":
         ss.aperto = None
 
@@ -559,6 +598,59 @@ requestAnimationFrame(passo);
     components.html(html, height=330)
 
 
+def barra_livelli(stop: float, tp: float, ingresso: float, ora: float) -> str:
+    """Barra da stop loss (sinistra, rosso) a take profit (destra, verde): dove sta il prezzo adesso."""
+    if not (stop and tp and tp > stop):
+        return ""
+    pos = lambda x: max(0.0, min(100.0, (x - stop) / (tp - stop) * 100))
+    return (f'<div class="livelli"><div class="bar"><span class="ing" style="left:{pos(ingresso):.1f}%"></span>'
+            f'<span class="ora" style="left:{pos(ora):.1f}%;--da:{pos(ingresso):.1f}%"></span></div>'
+            f'<div class="et"><span>🛑 stop {prezzo(stop)}</span><span>ingresso {prezzo(ingresso)}</span><span>🎯 {prezzo(tp)}</span></div></div>')
+
+
+def ticker_di(p: dict) -> str | None:
+    """Da una posizione di Capital.com al simbolo del mercato."""
+    if p.get("ticker"):
+        return p["ticker"]
+    for t, e in capital.EPIC.items():
+        if e == p.get("epic"):
+            return t
+    nome = str(p.get("nome", "")).lower()
+    for n, (t, _) in MERCATI.items():
+        chiave = L.nome_capital(t, n).lower().split()[0]
+        if len(chiave) > 2 and (chiave in nome or n.lower().split()[0] in nome):
+            return t
+    return None
+
+
+def lezioni_di(m: dict | None) -> list[dict]:
+    """Le lezioni salvate dal bot + quelle ricostruite per le operazioni aperte prima che esistessero."""
+    m = m or {}
+    lez = [dict(x) for x in (m.get("lezioni") or [])]
+    gia = {(x.get("ticker"), round(float(x.get("livello") or 0), 2)) for x in lez}
+    aperte = {a.get("epic"): a for a in (m.get("aperte") or {}).values()}
+    for p in m.get("posizioni") or []:
+        t = ticker_di(p)
+        if not t or (t, round(float(p.get("livello") or 0), 2)) in gia:
+            continue
+        lez.append({"id": f"pos_{p.get('epic')}", "nome": next((n for n, (tk, _) in MERCATI.items() if tk == t), p.get("nome")),
+                    "ticker": t, "ora": (aperte.get(p.get("epic")) or {}).get("aperta"), "livello": p.get("livello"),
+                    "stop": p.get("stop"), "tp": p.get("tp"), "size": p.get("size"), "ricostruita": True})
+    # stato attuale di ogni lezione: aperta (con il guadagno di adesso) o chiusa (con il risultato)
+    pos_per_ticker = {}
+    for p in m.get("posizioni") or []:
+        pos_per_ticker.setdefault(ticker_di(p), p)
+    for x in lez:
+        p = pos_per_ticker.get(x.get("ticker"))
+        if p and abs(float(p.get("livello") or 0) - float(x.get("livello") or 0)) < 1e-6 * max(1, float(x.get("livello") or 1)) * 1000:
+            x["upl"], x["bid"] = p.get("upl"), p.get("bid")
+    return sorted(lez, key=lambda x: str(x.get("ora") or ""), reverse=True)
+
+
+def apri_lezione(i: str):
+    ss.lezione, ss.passo_lez = i, 0
+
+
 def professore(chiave: str, testo: str, titolo: str = "Come si legge"):
     """Spiegazione 'da professore', chiusa finché non serve."""
     with st.container(key=f"prof_{chiave}"):
@@ -617,6 +709,8 @@ def stato_bot(m: dict | None, ric: dict | None) -> tuple[str, str, str]:
 # ==============================================================================
 def schermata_home():
     m, ric = memoria(), memoria("ricerca_esito.json")
+    if ss.get("lezione"):
+        return pagina_lezione(m)
     etichetta, col, frase = stato_bot(m, ric)
     occhi = occhi_bot(m, ric)
     st.markdown(f'<div class="top"><div class="top-l">{robot(40, occhi)}<h1>Ciao!</h1></div><span class="pill">{etichetta}</span></div>',
@@ -697,19 +791,38 @@ Lo fermi con **/stop** e lo fai ripartire con **/riprendi**.
              f'<div class="nota">{q * 100:.0f}% del percorso · Palestra sul conto Demo</div>')
 
     pos = (m or {}).get("posizioni") or []
+    # lezioni dal vivo: ogni operazione del bot spiegata passo per passo
+    lez = lezioni_di(m)
+    sezione("📚 Lezioni dal vivo", f"{len(lez)} operazioni del bot")
+    if not lez:
+        card('<div class="txt">Quando il bot apre un\'operazione, qui compare la sua lezione: perché adesso, dove mette lo stop, '
+             'quanto compra e dove incassa. Ti arriva anche su Telegram.</div>')
+    for x in lez[:6]:
+        stato_txt = (f'chiusa · {euro_s(float(x["esito"]))}' if x.get("esito") is not None else
+                     "chiusa" if x.get("chiusa") else f'in corso · {euro_s(float(x.get("upl") or 0))}')
+        quando = f"{pd.Timestamp(x['ora']):%d/%m}" if x.get("ora") else ""
+        with st.container(key=f"lez_{re.sub(r'[^A-Za-z0-9]', '', str(x['id']))}"):
+            st.markdown(f'<div class="lezc">{logo(x.get("nome") or "")}<div class="r-c"><div class="r-t">{x.get("nome")}</div>'
+                        f'<div class="r-s">{quando} · {stato_txt}</div></div><span class="go">Impara ›</span></div>', unsafe_allow_html=True)
+            st.button("Apri", key=f"apri_{re.sub(r'[^A-Za-z0-9]', '', str(x['id']))}", on_click=apri_lezione, args=(x["id"],))
+
     sezione("Operazioni aperte", str(len(pos)))
     if not pos:
         card('<div class="txt">Nessuna operazione aperta. Il bot entra quando un semaforo diventa verde.</div>')
     else:
-        righe = ""
         for p in pos:
             upl = float(p.get("upl") or 0)
-            righe += (f'<div class="riga">{logo(p.get("nome") or "")}<div class="r-c"><div class="r-t">{p.get("nome")}</div>'
-                      f'<div class="r-s">{quote(float(p.get("size") or 0))} a {prezzo(float(p.get("livello") or 0))} · '
-                      f'stop {prezzo(float(p.get("stop") or 0))}</div></div>'
-                      f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div>'
-                      f'<div class="r-s">tp {prezzo(float(p.get("tp") or 0))}</div></div></div>')
-        st.markdown(f'<div class="lista-card">{righe}</div>', unsafe_allow_html=True)
+            liv, sl, tp_ = float(p.get("livello") or 0), float(p.get("stop") or 0), float(p.get("tp") or 0)
+            ora_p = float(p.get("bid") or liv)
+            st.markdown(f'<div class="op"><div class="riga" style="border:none;padding:0">{logo(p.get("nome") or "")}<div class="r-c">'
+                        f'<div class="r-t">{p.get("nome")}</div><div class="r-s">{quote(float(p.get("size") or 0))} a {prezzo(liv)} · ora {prezzo(ora_p)}</div></div>'
+                        f'<div class="r-d"><div class="r-p" style="color:{T["su"] if upl >= 0 else T["giu"]}">{euro_s(upl)}</div></div></div>'
+                        f'{barra_livelli(sl, tp_, liv, ora_p)}</div>', unsafe_allow_html=True)
+        professore("barra", """
+La barra va dallo **stop loss** (a sinistra, rosso) al **take profit** (a destra, verde). La lineetta è il prezzo d'**ingresso**,
+il **pallino** è il prezzo di adesso. Più il pallino va a destra, più l'operazione si avvicina a incassare;
+se arriva in fondo a sinistra, lo stop la chiude con la perdita decisa all'inizio.
+""", "Come si legge la barra")
 
     # confronto con e senza CFD: le commissioni notturne pagate finora
     cn = (m or {}).get("costi_notte") or {}
@@ -780,6 +893,156 @@ Lo fermi con **/stop** e lo fai ripartire con **/riprendi**.
                       f'<div class="r-s" style="white-space:normal">{d["decisione"]} · {d["motivo"]}</div></div>'
                       f'<div class="r-d"><div class="r-s">{t:%d/%m}</div><div class="r-s">{t:%H:%M}</div></div></div>')
         st.markdown(f'<div class="lista-card">{righe}</div>', unsafe_allow_html=True)
+
+
+# ==============================================================================
+# LEZIONE DAL VIVO (un'operazione vera del bot, spiegata passo per passo)
+# ==============================================================================
+def pagina_lezione(m: dict | None):
+    lez = {x["id"]: x for x in lezioni_di(m)}
+    x = lez.get(ss.lezione)
+    st.button("‹ Home", key="indietro_lez", on_click=lambda: ss.update(lezione=None))
+    if not x:
+        st.info("Questa lezione non è più disponibile.")
+        return
+    t, nome = x["ticker"], x.get("nome") or x["ticker"]
+    d = dati_di(t)
+    if d is None or len(d) < L.EMA_PERIODO + 50:
+        st.error("Non riesco a caricare i prezzi di questo mercato.")
+        return
+    df = prepara(d)
+    entrata = pd.Timestamp(x["ora"]).tz_localize(None) if x.get("ora") and pd.Timestamp(x["ora"]).tzinfo is None else \
+        (pd.Timestamp(x["ora"]).tz_convert(None) if x.get("ora") else df.index[-1])
+    prima = df[df.index <= entrata.normalize()]
+    riga = prima.iloc[-1] if len(prima) else df.iloc[-1]
+    rsi_ieri = float(prima["RSI"].iloc[-2]) if len(prima) > 1 else float(riga["RSI"])
+    close0, ema0 = float(x.get("close") or riga["Close"]), float(x.get("ema") or riga["EMA200"])
+    rsi0, atr0 = float(x.get("rsi") or riga["RSI"]), float(x.get("atr") or riga["ATR"])
+    liv, sl, tp_ = float(x["livello"]), float(x.get("stop") or 0), float(x.get("tp") or 0)
+    size = float(x.get("size") or 0)
+    dist = liv - sl if sl else 2 * atr0
+    valuta = MERCATI.get(nome, (None, x.get("valuta") or "USD"))[1] or "USD"
+    cambio = cambio_eur(valuta)
+    rischio = float(x.get("rischio_eur") or size * dist / cambio)
+    ora_p = float(x.get("bid") or df["Close"].iloc[-1])
+
+    PASSI = ["Il segnale", "Perché adesso", "Lo stop loss", "Quanto comprare", "Dove incassare", "Su Capital.com", "Com'è andata"]
+    n = ss.get("passo_lez", 0)
+    st.markdown(f'<div style="display:flex;align-items:center;gap:12px;margin:4px 0 10px">{logo(nome)}<div><div class="r-t">{nome}</div>'
+                f'<div class="r-s">Lezione dal vivo · operazione del {entrata:%d/%m/%Y}</div></div></div>'
+                '<div class="passi">' + "".join(f'<i class="{"on" if i <= n else ""}"></i>' for i in range(len(PASSI))) + "</div>"
+                f'<div class="lez-h">Passo {n + 1} di {len(PASSI)}</div><div class="lez-t">{PASSI[n]}</div>', unsafe_allow_html=True)
+
+    def grafico_lezione(giorni: int, linee: bool):
+        serie = df["Close"][df.index >= entrata - pd.Timedelta(days=giorni)]
+        fig = grafico_linea(serie, 230)
+        ema = df["EMA200"][serie.index]
+        fig.add_trace(go.Scatter(x=ema.index, y=ema.values, mode="lines", line=dict(color=T["acc"], width=1.4, dash="dot"),
+                                 hovertemplate="EMA 200 %{y:,.2f}<extra></extra>"))
+        lo, hi = float(min(serie.min(), ema.min())), float(max(serie.max(), ema.max()))
+        fig.add_vline(x=entrata, line=dict(color=T["testo2"], width=1, dash="dot"))
+        if linee:
+            for y, c, e in ((liv, T["muto"], "ingresso"), (sl, T["giu"], "stop"), (tp_, T["su"], "take profit")):
+                if y:
+                    fig.add_hline(y=y, line=dict(color=c, width=1.3, dash="dash"), annotation_text=f"{e} {prezzo(y)}",
+                                  annotation_position="top left", annotation_font=dict(color=c, size=11))
+                    lo, hi = min(lo, y), max(hi, y)
+        fig.update_yaxes(range=[lo - (hi - lo) * .08, hi + (hi - lo) * .08])
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+    if n == 0:
+        grafico_lezione(200, False)
+        card(f'<div class="txt">Il <b>{entrata:%d/%m}</b> il semaforo di <b>{nome}</b> è diventato <b style="color:{T["su"]}">verde</b>. '
+             f'La linea verticale tratteggiata è quel giorno. Il bot l\'ha visto al suo giro di controllo e ha aperto un acquisto '
+             f'a <b>{prezzo(liv)}</b>.</div><div class="nota" style="margin-top:6px">Il bot non indovina il futuro: segue regole '
+             'scritte prima, le stesse provate su 3 anni di dati. In questa lezione vediamo quali.</div>')
+    elif n == 1:
+        sopra = (close0 / ema0 - 1) * 100
+        dist_atr = (close0 - ema0) / atr0 if atr0 else 0
+        voci = [
+            (close0 > ema0, "Trend positivo", f"Il prezzo ({prezzo(close0)}) era sopra la EMA 200 ({prezzo(ema0)}) del {num(sopra, 1)}%: "
+                                               "la direzione di fondo era al rialzo. Si compra solo così."),
+            (dist_atr >= L.DIST_MIN_EMA_ATR, "Abbastanza lontano dalla media",
+             f"Distanza dalla EMA: {num(dist_atr, 1)} volte l'ATR (serve almeno {num(L.DIST_MIN_EMA_ATR, 0)}). Troppo vicino = trend incerto."),
+            (L.RSI_MIN <= rsi0 <= L.RSI_MAX, "Una pausa nel trend", f"RSI a {rsi0:.0f}: tra {L.RSI_MIN} e {L.RSI_MAX} vuol dire che il prezzo "
+                                                                  "aveva rifiatato, senza crollare."),
+            (rsi0 > rsi_ieri, "La pausa stava finendo", f"RSI salito da {rsi_ieri:.0f} a {rsi0:.0f}: i compratori stavano tornando."),
+            (True, "Rischio sotto controllo", f"Al massimo l'1% del conto su questa operazione, e meno di "
+                                               f"{PIANO.get('max_posizioni_aperte', 10)} operazioni aperte insieme."),
+        ]
+        card("".join(f'<div class="check"><div class="ic" style="background:color-mix(in srgb,{T["su"] if ok else T["giu"]} 18%,transparent);'
+                     f'color:{T["su"] if ok else T["giu"]}">{"✓" if ok else "✕"}</div><div class="txt"><b class="{"ok" if ok else "no"}">{tit}</b>'
+                     f'<br>{spieg}</div></div>' for ok, tit, spieg in voci))
+        st.markdown('<div class="nota">Quando <b>tutte</b> le spunte sono verdi il semaforo è verde. Se ne manca una, si aspetta.</div>',
+                    unsafe_allow_html=True)
+    elif n == 2:
+        grafico_lezione(90, True)
+        card(f'<div class="txt">Lo <b>stop loss</b> è a <b style="color:{T["giu"]}">{prezzo(sl)}</b>, cioè <b>{prezzo(dist)}</b> sotto l\'ingresso.'
+             f'</div><div class="formula">2 × ATR = 2 × {prezzo(atr0)} ≈ {prezzo(dist)}</div>'
+             f'<div class="txt">L\'<b>ATR</b> è quanto si muove {nome} in una giornata normale ({prezzo(atr0)}). Mettendo lo stop a due giornate '
+             'normali di distanza, il "rumore" quotidiano non lo tocca; se il prezzo scende fin lì, vuol dire che l\'idea era sbagliata e '
+             'si esce con una perdita piccola e decisa prima.</div>')
+    elif n == 3:
+        cap = float(PIANO.get("capitale", 100000))
+        card(f'<div class="txt">La quantità <b>non</b> si sceglie a sentimento: si parte da quanto si accetta di perdere.</div>'
+             f'<div class="formula">rischio = 1% di {num(cap, 0)} € ≈ {num(rischio, 0)} €</div>'
+             f'<div class="formula">quantità = rischio ÷ distanza dello stop<br>= {num(rischio * cambio, 0)} {"€" if valuta == "EUR" else "$"} '
+             f'÷ {prezzo(dist)} ≈ <span style="color:{T["acc"]}">{quote(size)}</span></div>'
+             '<div class="txt">Così, se lo stop scatta, la perdita è sempre circa l\'1% del conto, qualunque sia il mercato. '
+             'Stop più lontano = meno quote; stop più vicino = più quote.</div>')
+    elif n == 4:
+        guad = rischio * L.RR
+        card(f'<div class="txt">Il <b>take profit</b> è a <b style="color:{T["su"]}">{prezzo(tp_)}</b>: il doppio della distanza dello stop, sopra l\'ingresso.</div>'
+             f'<div class="scen"><div style="background:color-mix(in srgb,{T["giu"]} 14%,transparent)"><div class="nota">Se va male</div>'
+             f'<div class="v" style="color:{T["giu"]}">−{num(rischio, 0)} €</div><div class="nota">tocca lo stop</div></div>'
+             f'<div style="background:color-mix(in srgb,{T["su"]} 14%,transparent)"><div class="nota">Se va bene</div>'
+             f'<div class="v" style="color:{T["su"]}">+{num(guad, 0)} €</div><div class="nota">tocca il take profit</div></div></div>'
+             '<div class="txt">Guadagnando il doppio di quanto si rischia, basta vincere <b>circa 1 volta su 3</b> per non perdere. '
+             'Per questo il bot non chiude appena è in positivo: lascia arrivare il prezzo al take profit.</div>')
+    elif n == 5:
+        dec = 4 if liv < 10 else 2
+        passi = [("Cerca", f"<b>{L.nome_capital(t, nome)}</b> e tocca <b>Compra</b>"),
+                 ("Quantità (Contratti)", f"<b>{quote(size)}</b>"),
+                 ("Stop-loss", f"ON → <b>Livello di prezzo</b> {prezzo(sl)} (oppure distanza {num(dist, dec)})"),
+                 ("Take profit", f"ON → <b>Livello di prezzo</b> {prezzo(tp_)}"),
+                 ("Controlla", "che in alto ci sia scritto <b>Demo</b>, poi conferma")]
+        card('<div class="txt" style="margin-bottom:6px">Così avresti aperto tu la stessa operazione:</div>'
+             + "".join(f'<div class="passo"><div class="num">{i}</div><div class="txt"><b>{a}</b><br>{b}</div></div>'
+                       for i, (a, b) in enumerate(passi, 1)))
+        st.markdown('<div class="nota">Su questa operazione il bot ha già fatto tutto: non aprirne una uguale a mano, '
+                    'altrimenti i conti si mescolano.</div>', unsafe_allow_html=True)
+    else:
+        if x.get("esito") is not None or x.get("chiusa"):
+            e = float(x.get("esito") or 0)
+            card(f'<div class="txt">Operazione <b>chiusa</b> il {pd.Timestamp(x["chiusa"]):%d/%m} con <b style="color:{T["su"] if e >= 0 else T["giu"]}">'
+                 f'{euro_s(e)}</b>.</div><div class="nota" style="margin-top:6px">'
+                 + ("È arrivata al take profit: le regole hanno funzionato." if e > 0 else
+                    "Lo stop ha fatto il suo lavoro: perdita piccola e decisa prima. Fa parte del gioco: conta il risultato su tante operazioni.")
+                 + '</div>')
+        else:
+            upl = float(x.get("upl") or 0)
+            card(f'<div class="txt">L\'operazione è <b>ancora aperta</b>: adesso {euro_s(upl)}.</div>{barra_livelli(sl, tp_, liv, ora_p)}')
+            grafico_lezione(60, True)
+        st.markdown('<div class="lez-h" style="margin-top:14px">Mettiti alla prova</div>', unsafe_allow_html=True)
+        meta = (sl + liv) / 2
+        risposta = st.radio(f"Il prezzo scende a {prezzo(meta)}. Cosa fa il bot?",
+                            ["Chiude subito per non perdere altro", "Non fa niente: lo stop è più in basso",
+                             "Compra ancora per abbassare il prezzo medio"], index=None, key=f"quiz_{x['id']}")
+        if risposta:
+            if risposta.startswith("Non fa niente"):
+                st.success("Esatto! Lo stop è a " + prezzo(sl) + ": finché il prezzo non arriva lì, l'operazione resta aperta. "
+                           "Le oscillazioni in mezzo sono normali.")
+            else:
+                st.error("No: il bot segue il piano deciso prima. Esce solo allo stop (" + prezzo(sl) + ") o al take profit ("
+                         + prezzo(tp_) + "). Chiudere a metà o comprare ancora sono due errori classici.")
+
+    c1, c2 = st.columns(2)
+    if n > 0:
+        c1.button("‹ Indietro", width="stretch", key="navlez_prec", on_click=lambda: ss.update(passo_lez=n - 1))
+    if n < len(PASSI) - 1:
+        c2.button("Avanti ›", type="primary", width="stretch", key="navlez_succ", on_click=lambda: ss.update(passo_lez=n + 1))
+    else:
+        c2.button("Fine ✓", type="primary", width="stretch", key="navlez_fine", on_click=lambda: ss.update(lezione=None))
 
 
 # ==============================================================================
