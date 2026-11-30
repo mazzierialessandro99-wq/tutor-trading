@@ -250,7 +250,7 @@ object IALocale {
         val web = if (serveOnline(domanda)) cerca(domanda, mercato).take(spazio / 3) else ""
         val datiBot = dati(s, mercato).take(spazio / 2)
         val prompt = """Sei Sentinella, il tutor di trading dell'utente. Rispondi in italiano, in modo semplice e breve (massimo 8 frasi), come un professore
-paziente. Usa SOLO i dati e le fonti qui sotto; se un'informazione non c'è, dillo. Non promettere guadagni. Il conto è un Demo (soldi finti).
+paziente. Usa SOLO i dati e le fonti qui sotto; se un'informazione non c'è, dillo. Non inventare nulla e non parlare d'altro. Non promettere guadagni. Il conto è un Demo (soldi finti).
 Regole del bot: compra solo con trend positivo e una pausa (RSI 30-45), stop loss a 2 ATR, take profit al doppio, rischio 1% del conto, mai vendite allo scoperto.
 
 DATI DEL BOT:
@@ -259,6 +259,28 @@ FONTI ONLINE:
 ${web.ifEmpty { "(nessuna)\n" }}
 DOMANDA: $domanda
 RISPOSTA:"""
-        motore.generateResponse(prompt).trim()
+        aggiustaAccenti(motore.generateResponse(prompt).trim())
     }
+}
+
+/** I modelli piccoli a volte "rompono" le lettere accentate (es. "succederÃ " invece di "succederà"): le ricompongo. */
+fun aggiustaAccenti(t: String): String {
+    if ('Ã' !in t && 'Â' !in t) return t
+    val sb = StringBuilder()
+    var i = 0
+    while (i < t.length) {
+        val ch = t[i]
+        if (ch == 'Ã') {
+            val nx = t.getOrNull(i + 1)
+            when {
+                nx != null && nx.code in 0x80..0xBF -> { sb.append((0xC0 + nx.code - 0x80).toChar()); i += 2 }   // es. Ã¨ -> è, Ã  -> à
+                nx != null && nx.code in 0x100..0x24F -> { sb.append('à'); i += 2 }                                   // simbolo strano dopo Ã
+                else -> { sb.append('à'); i += 1 }
+            }
+            continue
+        }
+        if (ch == 'Â' && i + 1 < t.length && t[i + 1].code in 0xA0..0xBF) { i++; continue }
+        sb.append(ch); i++
+    }
+    return sb.toString()
 }

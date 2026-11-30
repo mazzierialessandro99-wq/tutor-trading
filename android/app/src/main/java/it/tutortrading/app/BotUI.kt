@@ -106,7 +106,8 @@ fun ChatBot(s: Stato) {
         val rapida = rispondi(q, s)
         // comandi brevi e suggerimenti: risposta immediata con le regole. Domande vere: l'IA del telefono + ricerche online
         // domande sui dati (operazioni, conto, semafori): risposta immediata. L'IA solo se serve ragionare o la regola non ha capito
-        val complessa = rapida.startsWith("Non sono sicuro") || chiedeRagionamento(q)
+        // se le regole hanno una risposta (anche ai "perché" sul bot) vale quella: è sui dati veri. L'IA solo per ciò che non sanno
+        val complessa = rapida.startsWith("Non sono sicuro")
         if (!complessa || !IALocale.pronta(ctx)) { chatMessaggi.add(true to rapida); return }
         pensa = true; pensiero = if (serveOnline(q)) "Cerco online e ragiono…" else "Ragiono sui dati del bot…"
         scope.launch {
