@@ -62,7 +62,7 @@ st.markdown("""
 html, body, .stApp, button, input, textarea, p, div, span, li {font-family: 'Inter', system-ui, sans-serif;}
 .stApp {background: var(--bg);}
 [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {display: none;}
-.block-container {padding: 3.4rem 1rem 3rem; max-width: 560px;}
+.block-container {padding: 1rem 1rem 3rem; max-width: 560px;}
 p, li {line-height: 1.5;}
 
 /* barra di navigazione in basso, come un'app */
@@ -197,6 +197,27 @@ p, li {line-height: 1.5;}
 .num {flex: 0 0 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 15%, transparent);
       color: var(--acc); font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center;}
 [data-testid="stExpander"] details {border-radius: 18px; background: var(--surf); border-color: var(--bordo);}
+
+/* ===== NAVIGAZIONE: niente barra fissa, puntini e nomi delle schede vicine ===== */
+.st-key-navbar {position: absolute !important; top: -200px !important; height: 0 !important; overflow: hidden !important;
+   opacity: 0 !important; pointer-events: none !important;}
+.st-key-pager {align-items: center !important; gap: 4px !important; margin: -6px 0 10px;}
+.st-key-pager [data-testid="stButton"] button {background: transparent !important; border: none !important; box-shadow: none !important;
+   padding: 2px 4px !important; min-height: 0 !important;}
+.st-key-pager [data-testid="stButton"] button p {font-size: .78rem !important; color: var(--muto) !important; font-weight: 600 !important;
+   font-family: 'Space Grotesk', sans-serif !important; letter-spacing: .02em;}
+.st-key-pager {position: relative; justify-content: space-between !important; min-height: 30px;}
+.st-key-pager [data-testid="stElementContainer"]:has(.puntini-nav) {position: absolute !important; left: 50%; top: 50%;
+   transform: translate(-50%, -50%); width: auto !important;}
+.st-key-pag_succ {margin-left: auto !important;}
+/* via gli spazi vuoti lasciati dagli elementi invisibili (stili, barra nascosta, script) */
+.stMainBlockContainer [data-testid="stElementContainer"]:has(> .stMarkdown style):not(:has(div.top, div.card, div.op)),
+.stMainBlockContainer [data-testid="stVerticalBlock"] > div:has(> .st-key-navbar) {display: none !important;}
+[data-testid="stElementContainer"]:has(> iframe[height="0"]), [data-testid="stElementContainer"]:has(iframe[height="0"]) {display: none !important;}
+.puntini-nav {display: flex; justify-content: center; gap: 6px;}
+.puntini-nav i {width: 6px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--testo) 22%, transparent);
+   transition: all .3s;}
+.puntini-nav i.on {width: 22px; background: linear-gradient(90deg, var(--acc), var(--acc2)); box-shadow: 0 0 10px var(--acc);}
 
 /* ===== FUTURISTICO E MINIMALE ===== */
 h1, .saldo, .kv, .tp, .r-p, .mini .v, .lez-t, .formula, .tile .tn {font-family: 'Space Grotesk', 'Inter', sans-serif !important;}
@@ -559,6 +580,10 @@ PAGINE = {"home": "Home", "mercati": "Mercati", "chat": "Bot", "impara": "Impara
 
 
 def vai(pagina: str, mercato: tuple | None = None):
+    if pagina != ss.pagina:
+        ss.lezione = None
+        if mercato is None:
+            ss.aperto = None
     ss.pagina = ss.barra = pagina
     if mercato is not None:
         ss.aperto = mercato
@@ -1736,5 +1761,14 @@ if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, t0 = 0, ok = t
     const b = [...d.querySelectorAll('.st-key-navbar button')]; const i = b.findIndex(x => x.getAttribute('aria-checked') === 'true');
     const j = dx < 0 ? i + 1 : i - 1; if (j >= 0 && j < b.length) b[j].click(); }, {passive: true}); }
 </script>""", height=0)
+chiavi = list(PAGINE)
+i_pag = chiavi.index(ss.pagina)
+with st.container(key="pager", horizontal=True, wrap=False):
+    if i_pag > 0:
+        st.button(f"‹ {PAGINE[chiavi[i_pag - 1]]}", key="pag_prec", on_click=vai, args=(chiavi[i_pag - 1],))
+    st.markdown('<div class="puntini-nav">' + "".join(f'<i class="{"on" if k == ss.pagina else ""}"></i>' for k in chiavi) + "</div>",
+                unsafe_allow_html=True)
+    if i_pag < len(chiavi) - 1:
+        st.button(f"{PAGINE[chiavi[i_pag + 1]]} ›", key="pag_succ", on_click=vai, args=(chiavi[i_pag + 1],))
 {"home": schermata_home, "mercati": schermata_mercati, "chat": schermata_chat,
  "impara": schermata_impara, "altro": schermata_altro}[ss.pagina]()
