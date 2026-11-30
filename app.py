@@ -585,6 +585,12 @@ ss.setdefault("rischio", float(PIANO.get("rischio_per_operazione", 1.0)))
 ss.setdefault("aperto", None)
 ss.setdefault("chat", [])
 ss.setdefault("pagina", "home")
+# app Android 2.0: ogni scheda vive in una sua finestra (?pagina=…&fisso=1) e lo scorrimento lo fa Android
+FISSO = st.query_params.get("fisso") == "1"
+if "pagina_iniziale" not in ss:
+    ss.pagina_iniziale = st.query_params.get("pagina") or "home"
+    if ss.pagina_iniziale in ("home", "mercati", "chat", "impara", "altro"):
+        ss.pagina = ss.pagina_iniziale
 PAGINE = {"home": "Home", "mercati": "Mercati", "chat": "Bot", "impara": "Impara", "altro": "Altro"}
 
 
@@ -987,7 +993,7 @@ def blocco_lezioni(m: dict | None):
         with st.container(key=f"lez_{k}"):
             st.markdown(f'<div class="lezc">{logo(x.get("nome") or "")}<div class="r-c"><div class="r-t">{x.get("nome")}</div>'
                         f'<div class="r-s">{quando} · {stato_txt}</div></div><span class="go">Impara ›</span></div>', unsafe_allow_html=True)
-            st.button("Apri", key=f"apri_{k}", on_click=lambda i=x["id"]: (apri_lezione(i), ss.update(pagina="home", barra="home")))
+            st.button("Apri", key=f"apri_{k}", on_click=apri_lezione, args=(x["id"],))
 
 
 def blocco_costi(m: dict | None):
@@ -1026,7 +1032,7 @@ def blocco_trend(m: dict | None):
 def pagina_lezione(m: dict | None):
     lez = {x["id"]: x for x in lezioni_di(m)}
     x = lez.get(ss.lezione)
-    st.button("‹ Home", key="indietro_lez", on_click=lambda: ss.update(lezione=None))
+    st.button("‹ Indietro", key="indietro_lez", on_click=lambda: ss.update(lezione=None))
     if not x:
         st.info("Questa lezione non è più disponibile.")
         return
@@ -1652,6 +1658,8 @@ la foto) che coprono la barra delle sezioni. Anche i link nei messaggi Telegram 
 
 
 def schermata_impara():
+    if ss.get("lezione"):
+        return pagina_lezione(memoria())
     testata("Impara")
     vista = st.segmented_control("Tipo", ["Dal vivo", "Le basi", "Dubbi", "Guide"], default="Dal vivo", required=True,
                                  key="impara_vista", label_visibility="collapsed", width="stretch")
@@ -1764,11 +1772,24 @@ def schermata_altro():
 if ss.pagina not in PAGINE:
     ss.pagina = "home"
 ss.barra = ss.pagina
-with st.container(key="navbar"):
+if not FISSO:
+  with st.container(key="navbar"):
     st.segmented_control("Navigazione", list(PAGINE), format_func=lambda k: PAGINE[k], required=True, key="barra",
                          on_change=da_barra, label_visibility="collapsed", width="stretch")
 # scorri col dito a destra / sinistra per cambiare scheda (come le app moderne)
-with st.container(key="swipejs"):
+if FISSO:
+    # nell'app Android: mentre muovi un grafico o la fila dei mercati, le schede non devono scorrere
+    with st.container(key="swipejs"):
+        components.html("""<script>
+const w = window.parent, d = w.document;
+if (!d.__ttBlocca && w.TT) { d.__ttBlocca = true;
+  d.addEventListener('touchstart', e => { if (e.target.closest('.st-key-carosello, .js-plotly-plot, [data-baseweb="slider"]')) w.TT.blocca(true); },
+    {passive: true, capture: true});
+  const sblocca = () => w.TT.blocca(false);
+  d.addEventListener('touchend', sblocca, {passive: true, capture: true}); d.addEventListener('touchcancel', sblocca, {passive: true, capture: true}); }
+</script>""", height=0)
+else:
+  with st.container(key="swipejs"):
     components.html("""<script>
 const w = window.parent, d = w.document;
 if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, x1 = 0, y1 = 0, t0 = 0, ok = true;
@@ -1787,11 +1808,12 @@ if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, x1 = 0, y1 = 0
 chiavi = list(PAGINE)
 i_pag = chiavi.index(ss.pagina)
 with st.container(key="pager", horizontal=True, wrap=False):
-    if i_pag > 0:
+    if i_pag > 0 and not FISSO:
         st.button(f"‹ {PAGINE[chiavi[i_pag - 1]]}", key="pag_prec", on_click=vai, args=(chiavi[i_pag - 1],))
-    st.markdown('<div class="puntini-nav">' + "".join(f'<i class="{"on" if k == ss.pagina else ""}"></i>' for k in chiavi) + "</div>",
+    casa = ss.pagina_iniziale if FISSO and ss.pagina_iniziale in chiavi else ss.pagina
+    st.markdown('<div class="puntini-nav">' + "".join(f'<i class="{"on" if k == casa else ""}"></i>' for k in chiavi) + "</div>",
                 unsafe_allow_html=True)
-    if i_pag < len(chiavi) - 1:
+    if i_pag < len(chiavi) - 1 and not FISSO:
         st.button(f"{PAGINE[chiavi[i_pag + 1]]} ›", key="pag_succ", on_click=vai, args=(chiavi[i_pag + 1],))
 {"home": schermata_home, "mercati": schermata_mercati, "chat": schermata_chat,
  "impara": schermata_impara, "altro": schermata_altro}[ss.pagina]()
