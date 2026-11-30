@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
       + "if(getComputedStyle(e).position==='fixed'){e.style.display='none';break;}e=e.parentElement;}});})();";
 
     private static final String SCORRI =
-        "(function(dir,x,y){var docs=[document];document.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument)}catch(e){}});"
+        "(function(dir,x,y){if(Date.now()-(window.__ttUltimo||0)<800)return;window.__ttUltimo=Date.now();var docs=[document];document.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument)}catch(e){}});"
       + "for(var k=0;k<docs.length;k++){var d=docs[k];var b=[].slice.call(d.querySelectorAll('.st-key-navbar button'));if(!b.length)continue;"
       + "var el=d.elementFromPoint(x,y);if(el&&el.closest&&el.closest('.st-key-carosello,.js-plotly-plot,input,textarea,[data-baseweb=\"slider\"]'))return;"
       + "var i=-1;for(var n=0;n<b.length;n++){if(b[n].getAttribute('aria-checked')==='true')i=n;}var j=i+dir;if(j>=0&&j<b.length)b[j].click();return;}})(DIR,PX,PY);";
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
         w.setJavaScriptEnabled(true);
         w.setDomStorageEnabled(true);
         w.setMediaPlaybackRequiresUserGesture(true);
-        w.setUserAgentString(w.getUserAgentString() + " TutorTradingApp/1.1");
+        w.setUserAgentString(w.getUserAgentString() + " TutorTradingApp/1.2");
         w.setTextZoom(100);                 // il carattere grande di Android non deve sballare l'impaginazione
         w.setUseWideViewPort(true);
         w.setLoadWithOverviewMode(true);

@@ -218,6 +218,8 @@ p, li {line-height: 1.5;}
 .st-key-pager [data-testid="stElementContainer"]:has(.puntini-nav) {position: absolute !important; left: 50%; top: 50%;
    transform: translate(-50%, -50%); width: auto !important;}
 .st-key-pag_succ {margin-left: auto !important;}
+.st-key-swipejs {position: absolute !important; height: 0 !important; overflow: hidden !important; margin: 0 !important;}
+.stMainBlockContainer [data-testid="stVerticalBlock"] > div:has(> .st-key-swipejs) {position: absolute !important; height: 0 !important;}
 /* via gli spazi vuoti lasciati dagli elementi invisibili (stili, barra nascosta, script) */
 .stMainBlockContainer [data-testid="stElementContainer"]:has(> .stMarkdown style):not(:has(div.top, div.card, div.op)),
 .stMainBlockContainer [data-testid="stVerticalBlock"] > div:has(> .st-key-navbar) {display: none !important;}
@@ -674,7 +676,7 @@ body{{background:transparent}}
 .h{{position:relative;overflow:hidden;border-radius:26px;padding:18px 18px 8px;color:{T['testo']};
    background:linear-gradient(160deg,color-mix(in srgb,{T['surf']} 85%,transparent),color-mix(in srgb,{T['bg']} 80%,transparent));
    border:1px solid color-mix(in srgb,{T['acc']} 30%,transparent);
-   box-shadow:0 12px 40px -18px {T['acc']};animation:in .6s cubic-bezier(.2,.7,.2,1) both}}
+   box-shadow:0 8px 22px -16px {T['acc']};animation:in .6s cubic-bezier(.2,.7,.2,1) both}}
 .h:before{{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.18),transparent 40%);
    animation:luce 7s ease-in-out infinite}}
 .b1,.b2,.b3{{position:absolute;border-radius:50%;filter:blur(28px);opacity:.55;pointer-events:none}}
@@ -691,7 +693,9 @@ body{{background:transparent}}
 .chip{{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:{T['testo']}}}
 .n{{font-size:clamp(34px,11.5vw,46px);font-weight:700;letter-spacing:-2px;margin:6px 0 2px;position:relative;font-family:'Space Grotesk',Inter,sans-serif}}
 .n small{{font-size:clamp(17px,5.5vw,22px)!important}}
-.h{{padding:clamp(14px,4vw,18px) clamp(14px,4vw,18px) 8px!important}}
+.h{{padding:clamp(14px,4vw,18px) clamp(14px,4vw,18px) 8px!important;height:calc(100vh - 14px);display:flex;flex-direction:column}}
+html,body{{height:100%;overflow:hidden}}
+svg{{flex:1 1 auto;height:auto!important;min-height:90px}}
 .n small{{font-size:22px;color:{muto};font-weight:700}}
 .d{{font-size:14px;font-weight:700;color:{col};position:relative}}
 .d span{{display:inline-block;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,{col} 18%,transparent);margin-left:6px}}
@@ -728,7 +732,7 @@ function passo(t){{const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3), v=inizio
   if(k<1)requestAnimationFrame(passo);}}
 requestAnimationFrame(passo);
 </script>"""
-    components.html(html, height=360)
+    components.html(html, height=318)
 
 
 def barra_livelli(stop: float, tp: float, ingresso: float, ora: float) -> str:
@@ -1748,6 +1752,10 @@ def schermata_altro():
         st.markdown('<div class="nota">Servono per i numeri dell\'app (quote, stop, risultati possibili). Il bot usa il suo piano.</div>',
                     unsafe_allow_html=True)
         card('<div class="t">Comandi del bot su Telegram</div><div class="txt">/stato · /resoconto · /stop · /riprendi</div>')
+        ua = str((st.context.headers or {}).get("User-Agent", ""))
+        ver = re.search(r"TutorTradingApp/([\d.]+)", ua)
+        st.markdown(f'<div class="nota" style="text-align:center;margin-top:10px">'
+                    f'{"App Android versione " + ver.group(1) if ver else "Aperta dal browser"}</div>', unsafe_allow_html=True)
 
 
 # ==============================================================================
@@ -1760,15 +1768,21 @@ with st.container(key="navbar"):
     st.segmented_control("Navigazione", list(PAGINE), format_func=lambda k: PAGINE[k], required=True, key="barra",
                          on_change=da_barra, label_visibility="collapsed", width="stretch")
 # scorri col dito a destra / sinistra per cambiare scheda (come le app moderne)
-components.html("""<script>
-const d = window.parent.document;
-if (!d.__ttSwipe && !navigator.userAgent.includes('TutorTradingApp')) { d.__ttSwipe = true; let x0 = null, y0 = null, t0 = 0, ok = true;
-  d.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
-    ok = !e.target.closest('.st-key-carosello, .js-plotly-plot, .st-key-navbar, input, textarea, [data-baseweb="slider"]'); }, {passive: true});
-  d.addEventListener('touchend', e => { if (x0 === null || !ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    x0 = null; if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || Date.now() - t0 > 700) return;
+with st.container(key="swipejs"):
+    components.html("""<script>
+const w = window.parent, d = w.document;
+if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, x1 = 0, y1 = 0, t0 = 0, ok = true;
+  const fine = () => { if (x0 === null || !ok) { x0 = null; return; } const dx = x1 - x0, dy = y1 - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 900) return;
+    if (Date.now() - (w.__ttUltimo || 0) < 800) return; w.__ttUltimo = Date.now();
     const b = [...d.querySelectorAll('.st-key-navbar button')]; const i = b.findIndex(x => x.getAttribute('aria-checked') === 'true');
-    const j = dx < 0 ? i + 1 : i - 1; if (j >= 0 && j < b.length) b[j].click(); }, {passive: true}); }
+    const j = dx < 0 ? i + 1 : i - 1; if (j >= 0 && j < b.length) b[j].click(); };
+  d.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = x1 = t.clientX; y0 = y1 = t.clientY; t0 = Date.now();
+    ok = !e.target.closest('.st-key-carosello, .js-plotly-plot, input, textarea, [data-baseweb="slider"]'); }, {passive: true, capture: true});
+  d.addEventListener('touchmove', e => { const t = e.touches[0]; x1 = t.clientX; y1 = t.clientY; }, {passive: true, capture: true});
+  d.addEventListener('touchend', e => { const t = e.changedTouches && e.changedTouches[0]; if (t) { x1 = t.clientX; y1 = t.clientY; } fine(); },
+    {passive: true, capture: true});
+  d.addEventListener('touchcancel', fine, {passive: true, capture: true}); }
 </script>""", height=0)
 chiavi = list(PAGINE)
 i_pag = chiavi.index(ss.pagina)
