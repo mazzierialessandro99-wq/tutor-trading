@@ -2,6 +2,7 @@ package it.tutortrading.app
 
 import android.content.Context
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
 import android.os.PowerManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -249,17 +250,29 @@ object IALocale {
         val spazio = ((maxToken - 350) * 3).coerceAtLeast(1500)
         val web = if (serveOnline(domanda)) cerca(domanda, mercato).take(spazio / 3) else ""
         val datiBot = dati(s, mercato).take(spazio / 2)
-        val prompt = """Sei Sentinella, il tutor di trading dell'utente. Rispondi in italiano, in modo semplice e breve (massimo 8 frasi), come un professore
-paziente. Usa SOLO i dati e le fonti qui sotto; se un'informazione non c'è, dillo. Non inventare nulla e non parlare d'altro. Non promettere guadagni. Il conto è un Demo (soldi finti).
-Regole del bot: compra solo con trend positivo e una pausa (RSI 30-45), stop loss a 2 ATR, take profit al doppio, rischio 1% del conto, mai vendite allo scoperto.
+        val sistema = """Sei Sentinella, il tutor di trading dell'utente dentro la sua app. Rispondi SEMPRE in italiano, in modo semplice e breve
+(massimo 6 frasi), come un professore paziente. Usa SOLO i dati e le fonti qui sotto: se un'informazione non c'è, dillo chiaramente.
+Non inventare nulla, non parlare d'altro, non promettere guadagni. Il conto è un Demo di Capital.com (soldi finti, per imparare).
+Come lavora il bot: compra solo con trend positivo (prezzo sopra la media di 200 giorni) e dopo una pausa (RSI tra 30 e 45 che risale),
+stop loss a 2 ATR, take profit al doppio della distanza dello stop, rischio 1% del conto (0,5% sulle cripto), mai vendite allo scoperto.
+Ogni domenica prova nuove regole sul passato; finché nessuna batte i costi, opera la strategia di base in "palestra" per raccogliere dati.
+Il trend mensile compra a inizio mese i mercati saliti di più negli ultimi 6 mesi.
 
 DATI DEL BOT:
 $datiBot
 FONTI ONLINE:
-${web.ifEmpty { "(nessuna)\n" }}
-DOMANDA: $domanda
-RISPOSTA:"""
-        aggiustaAccenti(motore.generateResponse(prompt).trim())
+${web.ifEmpty { "(nessuna)\n" }}"""
+        val nomeModello = (nome(ctx) ?: "").lowercase()
+        val prompt = when {
+            "gemma" in nomeModello -> "<start_of_turn>user\n$sistema\n\nDomanda: $domanda<end_of_turn>\n<start_of_turn>model\n"
+            else -> "<|im_start|>system\n$sistema<|im_end|>\n<|im_start|>user\n$domanda<|im_end|>\n<|im_start|>assistant\n"   // Qwen
+        }
+        // temperatura bassa: risposte più precise e meno fantasiose
+        val risposta = try {
+            val opz = LlmInferenceSession.LlmInferenceSessionOptions.builder().setTemperature(0.2f).setTopK(20).build()
+            LlmInferenceSession.createFromOptions(motore, opz).use { ses -> ses.addQueryChunk(prompt); ses.generateResponse() }
+        } catch (e: Throwable) { motore.generateResponse(prompt) }
+        aggiustaAccenti(risposta.substringBefore("<|im_end|>").substringBefore("<end_of_turn>").substringBefore("<|im_start|>").trim())
     }
 }
 

@@ -1,1 +1,1 @@
-Chat: le domande che il bot conosce (anche i perché) rispondono con i dati veri; lettere accentate sistemate.
+IA più precisa: le domande le arrivano nel formato giusto per il modello e con meno fantasia.
