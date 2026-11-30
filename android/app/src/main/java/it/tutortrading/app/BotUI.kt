@@ -112,7 +112,6 @@ fun ChatBot(s: Stato) {
             chatMessaggi.add(true to r); pensa = false
         }
     }
-    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), state = lista, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
             items(chatMessaggi) { (bot, t) ->
