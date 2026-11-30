@@ -128,6 +128,9 @@ p, li {line-height: 1.5;}
 .st-key-azioni [data-testid="stButton"] button {flex-direction: column; height: 76px; border-radius: 20px;
      background: var(--surf); border: 1px solid var(--bordo); color: var(--testo);}
 .st-key-azioni button p {font-size: .74rem !important; font-weight: 600;}
+.st-key-azioni [data-testid="stButton"] {flex: 1 1 0; min-width: 0;}
+.st-key-azioni button {padding: 6px 2px !important; min-width: 0;}
+.st-key-azioni button > div > span, .st-key-azioni button > div {flex-direction: column !important; gap: 2px !important;}
 .st-key-azioni button [data-testid="stIconMaterial"] {font-size: 1.55rem; color: var(--acc); margin: 0 0 2px !important;}
 .stButton button {border-radius: 14px; font-weight: 600;}
 .st-key-indietro button {border: none; background: transparent; padding: 0; min-height: 0; color: var(--acc);}
@@ -560,7 +563,7 @@ def schermata_home():
                         f'{d["motivo"]} · {quando:%d/%m %H:%M}</div></div></div>', unsafe_allow_html=True)
         break
 
-    with st.container(key="azioni", horizontal=True):
+    with st.container(key="azioni", horizontal=True, wrap=False):
         st.button("Chiedi", icon=":material/forum:", on_click=vai, args=("chat",), width="stretch")
         st.button("Mercati", icon=":material/candlestick_chart:", on_click=vai, args=("mercati",), width="stretch")
         st.button("Piano", icon=":material/flag:", on_click=vai, args=("altro",), width="stretch")
