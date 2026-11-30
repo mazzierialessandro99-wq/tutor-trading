@@ -48,25 +48,25 @@ URL_DATI = "https://raw.githubusercontent.com/mazzierialessandro99-wq/tutor-trad
 # ==============================================================================
 SCURO = (getattr(st.context.theme, "type", None) or "dark") == "dark"
 if SCURO:
-    T = dict(bg="#0b0d12", surf="#151821", surf2="#1d212c", bordo="#252a36", testo="#f3f4f8", testo2="#c2c6d3",
-             muto="#8a90a2", acc="#4c7dff", acc2="#7a5cff", su="#21c58e", giu="#ff5c6c")
+    T = dict(bg="#06070b", surf="#0e1017", surf2="#171a24", bordo="#1e2230", testo="#f2f5fb", testo2="#b9c0d0",
+             muto="#7d8599", acc="#38d9ff", acc2="#8b5cff", su="#3df2a5", giu="#ff4d6d")
 else:
-    T = dict(bg="#f3f4f8", surf="#ffffff", surf2="#eef0f5", bordo="#e3e6ee", testo="#0e1117", testo2="#424857",
-             muto="#6b7180", acc="#2f62f5", acc2="#6a4cf5", su="#0f9f6e", giu="#e5384b")
+    T = dict(bg="#f4f6fb", surf="#ffffff", surf2="#eef1f7", bordo="#e2e6ef", testo="#0b0e16", testo2="#3e4556",
+             muto="#6b7386", acc="#0aa5d6", acc2="#6d3cff", su="#0aa86f", giu="#e5384b")
 SEMAFORO = {"VERDE": T["su"], "GIALLO": "#f5a524", "ROSSO": T["giu"]}
 
 st.markdown(f"<style>:root{{{';'.join(f'--{k}:{v}' for k, v in T.items())}}}</style>", unsafe_allow_html=True)
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 html, body, .stApp, button, input, textarea, p, div, span, li {font-family: 'Inter', system-ui, sans-serif;}
 .stApp {background: var(--bg);}
 [data-testid="stHeader"], [data-testid="stDecoration"], [data-testid="stToolbar"] {display: none;}
-.block-container {padding: 1rem 1rem 7rem; max-width: 560px;}
+.block-container {padding: 3.4rem 1rem 3rem; max-width: 560px;}
 p, li {line-height: 1.5;}
 
 /* barra di navigazione in basso, come un'app */
-.st-key-navbar {position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: var(--surf);
+.st-key-navbar {position: fixed; left: 0; right: 0; top: 0; bottom: auto !important; z-index: 1000; background: var(--surf);
                border-top: 1px solid var(--bordo); padding: 6px 8px calc(8px + env(safe-area-inset-bottom));}
 .st-key-navbar > div {max-width: 560px; margin: 0 auto;}
 .st-key-navbar [data-testid="stButtonGroup"], .st-key-navbar [data-testid="stButtonGroup"] > div {width: 100%;}
@@ -119,7 +119,8 @@ p, li {line-height: 1.5;}
 [class*="st-key-tap_"] + [class*="st-key-tap_"] {border-top: 1px solid var(--bordo);}
 [class*="st-key-tap_"] .riga {border-bottom: none;}
 [class*="st-key-tap_"] [data-testid="stMarkdownContainer"], [class*="st-key-tap_"] [data-testid="stMarkdown"] {margin-bottom: 0 !important;}
-[class*="st-key-tap_"] [class*="st-key-btn_"] {position: absolute !important; inset: 0; z-index: 3;}
+[class*="st-key-tap_"] [class*="st-key-btn_"], [class*="st-key-lez_"] [class*="st-key-apri_"] {position: absolute !important; inset: 0 !important;
+   z-index: 5; width: 100% !important; max-width: none !important; height: 100% !important; margin: 0 !important; cursor: pointer;}
 [class*="st-key-tap_"] [class*="st-key-btn_"] * {width: 100% !important; height: 100% !important;}
 [class*="st-key-tap_"] [class*="st-key-btn_"] button {opacity: 0;}
 
@@ -197,11 +198,31 @@ p, li {line-height: 1.5;}
       color: var(--acc); font-weight: 800; font-size: .8rem; display: flex; align-items: center; justify-content: center;}
 [data-testid="stExpander"] details {border-radius: 18px; background: var(--surf); border-color: var(--bordo);}
 
+/* ===== FUTURISTICO E MINIMALE ===== */
+h1, .saldo, .kv, .tp, .r-p, .mini .v, .lez-t, .formula, .tile .tn {font-family: 'Space Grotesk', 'Inter', sans-serif !important;}
+.top h1 {font-weight: 700 !important; letter-spacing: -.03em !important;}
+.card, .lista-card, .mini, .op, .kpi > div, .stop, .sem, .lezc, [class*="st-key-lista_"] {
+   border: 1px solid color-mix(in srgb, var(--testo) 8%, transparent) !important;
+   background: linear-gradient(180deg, color-mix(in srgb, var(--surf) 80%, transparent), color-mix(in srgb, var(--surf) 55%, transparent)) !important;
+   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--testo) 6%, transparent);}
+.sez h3 {text-transform: uppercase; font-size: .74rem !important; letter-spacing: .14em; color: var(--muto) !important; font-weight: 700 !important;}
+.sez span {font-size: .72rem;}
+.kic {border-radius: 50% !important;}
+/* pulsanti rotondi: anelli di vetro con icona al neon */
+.st-key-azioni button span:has(> [data-testid="stIconMaterial"]) {background: color-mix(in srgb, var(--surf) 60%, transparent) !important;
+   border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow: 0 0 22px -6px var(--acc), inset 0 0 14px -6px var(--acc) !important;
+   backdrop-filter: blur(8px);}
+.st-key-azioni button [data-testid="stIconMaterial"] {color: var(--acc) !important; text-shadow: 0 0 12px var(--acc);}
+.stButton button[kind="primary"] {background: linear-gradient(90deg, var(--acc), var(--acc2)) !important; border: none !important;
+   color: #fff !important; box-shadow: 0 10px 28px -12px var(--acc);}
+
 /* sfondo con luci colorate (stile app bancaria) */
 .stApp {background:
-   radial-gradient(900px 420px at 0% -8%, color-mix(in srgb, var(--acc) 26%, transparent), transparent 65%),
-   radial-gradient(700px 420px at 105% 8%, color-mix(in srgb, var(--acc2) 22%, transparent), transparent 65%),
-   var(--bg) !important; background-attachment: fixed !important;}
+   radial-gradient(700px 360px at 0% -6%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 65%),
+   radial-gradient(600px 380px at 105% 6%, color-mix(in srgb, var(--acc2) 18%, transparent), transparent 65%),
+   linear-gradient(color-mix(in srgb, var(--testo) 4%, transparent) 1px, transparent 1px),
+   linear-gradient(90deg, color-mix(in srgb, var(--testo) 4%, transparent) 1px, transparent 1px),
+   var(--bg) !important; background-size: auto, auto, 32px 32px, 32px 32px, auto !important; background-attachment: fixed !important;}
 /* ogni pagina entra "a cascata": un elemento dopo l'altro */
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div {animation: entra .5s cubic-bezier(.2,.7,.2,1) both;}
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(2) {animation-delay: 90ms;}
@@ -219,7 +240,17 @@ p, li {line-height: 1.5;}
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(14) {animation-delay: 630ms;}
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > div:nth-child(15) {animation-delay: 675ms;}
 .stMainBlockContainer > div > [data-testid="stVerticalBlock"] > .st-key-navbar {animation: none;}
-.st-key-navbar {backdrop-filter: blur(14px); background: color-mix(in srgb, var(--surf) 82%, transparent) !important;}
+.st-key-navbar {backdrop-filter: blur(18px) saturate(1.4); background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+   border-top: none !important; border-bottom: 1px solid color-mix(in srgb, var(--acc) 14%, transparent) !important;
+   padding: calc(6px + env(safe-area-inset-top)) 8px 0 !important;}
+.st-key-navbar button {min-height: 44px !important; border-radius: 0 !important; position: relative;}
+.st-key-navbar button [data-testid="stIconMaterial"] {display: none !important;}
+.st-key-navbar button p {font-size: .86rem !important; font-weight: 600 !important; letter-spacing: .01em; font-family: 'Space Grotesk', sans-serif !important;}
+.st-key-navbar button[aria-checked="true"] {background: transparent !important;}
+.st-key-navbar button[aria-checked="true"] p {color: var(--testo) !important;}
+.st-key-navbar button[aria-checked="true"]::after {content: ""; position: absolute; left: 22%; right: 22%; bottom: 0; height: 2px;
+   border-radius: 2px; background: linear-gradient(90deg, var(--acc), var(--acc2)); box-shadow: 0 0 12px var(--acc);
+   animation: cresce .35s cubic-bezier(.2,.7,.2,1);}
 .st-key-navbar button[aria-checked="true"] [data-testid="stIconMaterial"] {animation: salta .45s cubic-bezier(.3,1.6,.5,1);}
 @keyframes salta {0% {transform: translateY(0) scale(1);} 40% {transform: translateY(-5px) scale(1.18);} 100% {transform: none;}}
 .card, .lista-card, .mini, .stop, .sem, [class*="st-key-lista_"] {backdrop-filter: blur(6px);
@@ -229,6 +260,54 @@ p, li {line-height: 1.5;}
    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.10) 50%, transparent 70%);
    background-size: 250% 100%; animation: riflesso 4.5s ease-in-out infinite;}
 @keyframes riflesso {0% {background-position: 150% 0;} 60%, 100% {background-position: -100% 0;}}
+
+/* ===== NUOVO DESIGN HOME ===== */
+.avatar {width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+   background: linear-gradient(140deg, color-mix(in srgb, var(--acc) 40%, var(--surf)), color-mix(in srgb, var(--acc2) 40%, var(--surf)));
+   box-shadow: 0 8px 24px -10px var(--acc);}
+.data {font-size: .78rem; color: var(--muto); font-weight: 600; text-transform: capitalize; margin-bottom: -2px;}
+.pill.viva {display: inline-flex; align-items: center; gap: 7px;}
+.pill.viva i {width: 8px; height: 8px; border-radius: 50%; animation: respira 1.6s infinite;}
+/* azioni rotonde in stile app bancaria */
+.st-key-azioni {gap: 4px !important; margin: 10px 0 4px;}
+.st-key-azioni [data-testid="stButton"] button {height: auto !important; background: transparent !important; border: none !important;
+   box-shadow: none !important; padding: 2px 0 !important;}
+.st-key-azioni button > div > span {flex-direction: column !important; align-items: center !important; gap: 6px !important;}
+.st-key-azioni button span:has(> [data-testid="stIconMaterial"]) {width: 58px !important; height: 58px !important; border-radius: 50%;
+   display: flex !important; align-items: center; justify-content: center; margin: 0 !important; flex: 0 0 58px;
+   background: linear-gradient(140deg, var(--acc), var(--acc2)); box-shadow: 0 10px 22px -10px var(--acc);}
+.st-key-azioni button [data-testid="stIconMaterial"] {font-size: 1.6rem !important; color: #fff !important; margin: 0 !important;
+   width: auto !important; height: auto !important;}
+.st-key-azioni button p {font-size: .78rem !important; color: var(--testo2) !important;}
+/* tre numeri chiave */
+.kpi {display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px;}
+.kpi > div {background: color-mix(in srgb, var(--surf) 88%, transparent); border: 1px solid var(--bordo); border-radius: 18px;
+   padding: 11px 10px; animation: entra .5s cubic-bezier(.2,.7,.2,1) both;}
+.kpi > div:nth-child(2) {animation-delay: .07s;} .kpi > div:nth-child(3) {animation-delay: .14s;}
+.kic {display: inline-flex; width: 28px; height: 28px; border-radius: 9px; align-items: center; justify-content: center; font-weight: 800;}
+.kv {font-size: 1.02rem; font-weight: 800; margin-top: 6px; white-space: nowrap;}
+.kk {font-size: .7rem; color: var(--muto);}
+/* carosello dei mercati */
+.st-key-carosello {overflow-x: auto; overflow-y: hidden; gap: 10px !important; padding: 2px 2px 10px; scroll-snap-type: x mandatory;
+   scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -1rem; padding-left: 1rem !important; padding-right: 1rem !important;}
+.st-key-carosello::-webkit-scrollbar {display: none;}
+.st-key-carosello > div {flex: 0 0 140px !important; width: 140px !important; scroll-snap-align: start;}
+.tile {border-radius: 20px; padding: 12px; height: 168px; position: relative; overflow: hidden;
+   background: linear-gradient(160deg, color-mix(in srgb, var(--c) 18%, var(--surf)), var(--surf) 70%);
+   border: 1px solid color-mix(in srgb, var(--c) 35%, var(--bordo));}
+.tile .logo {width: 40px; height: 40px;}
+.tile .tn {font-weight: 700; font-size: .85rem; color: var(--testo); margin: 8px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.tile .tp {font-weight: 800; color: var(--testo); font-size: .95rem; margin-top: 2px;}
+.tile .tv {font-weight: 700; font-size: .78rem;}
+[class*="st-key-tap_c"] {border-top: none !important;}
+/* il bot che "parla" */
+.bot-card.grande {align-items: center; padding: 16px;}
+.aureola {flex: 0 0 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+   background: radial-gradient(circle, color-mix(in srgb, var(--acc) 35%, transparent), transparent 70%);}
+.fumetto {position: relative; margin-top: 6px; padding: 10px 12px; border-radius: 16px; border-top-left-radius: 4px;
+   background: color-mix(in srgb, var(--surf) 70%, transparent); color: var(--testo2); font-size: .9rem; line-height: 1.45;}
+/* intestazioni di sezione più forti */
+.sez h3 {font-size: 1.08rem !important; font-weight: 800 !important;}
 
 /* barra stop → take profit delle operazioni */
 .livelli {margin: 8px 0 2px;}
@@ -465,8 +544,7 @@ ss.setdefault("rischio", float(PIANO.get("rischio_per_operazione", 1.0)))
 ss.setdefault("aperto", None)
 ss.setdefault("chat", [])
 ss.setdefault("pagina", "home")
-PAGINE = {"home": ":material/home: Home", "mercati": ":material/candlestick_chart: Mercati",
-          "chat": ":material/smart_toy: Bot", "impara": ":material/school: Impara", "altro": ":material/tune: Altro"}
+PAGINE = {"home": "Home", "mercati": "Mercati", "chat": "Bot", "impara": "Impara", "altro": "Altro"}
 
 
 def vai(pagina: str, mercato: tuple | None = None):
@@ -530,7 +608,7 @@ def sezione(titolo: str, destra: str = ""):
     st.markdown(f'<div class="sez"><h3>{titolo}</h3><span>{destra}</span></div>', unsafe_allow_html=True)
 
 
-def hero_conto(reale: float, diff: float, partenza: float, valori: list[float], perc: float):
+def hero_conto(reale: float, diff: float, partenza: float, valori: list[float], perc: float, oggi: float = 0.0, aperte: int = 0):
     """Scheda del conto stile app bancaria: il numero 'conta' fino al saldo e la linea si disegna da sinistra."""
     su = diff >= 0
     col = T["su"] if su else T["giu"]
@@ -547,19 +625,28 @@ def hero_conto(reale: float, diff: float, partenza: float, valori: list[float], 
     testo2, muto = T["testo2"], T["muto"]
     html = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 *{{box-sizing:border-box;margin:0;font-family:Inter,system-ui,sans-serif}}
 body{{background:transparent}}
 .h{{position:relative;overflow:hidden;border-radius:26px;padding:18px 18px 8px;color:{T['testo']};
-   background:linear-gradient(140deg,color-mix(in srgb,{T['acc']} 38%,{T['surf']}),color-mix(in srgb,{T['acc2']} 30%,{T['surf']}) 55%,{T['surf']});
-   border:1px solid color-mix(in srgb,{T['acc']} 35%,transparent);
+   background:linear-gradient(160deg,color-mix(in srgb,{T['surf']} 85%,transparent),color-mix(in srgb,{T['bg']} 80%,transparent));
+   border:1px solid color-mix(in srgb,{T['acc']} 30%,transparent);
    box-shadow:0 12px 40px -18px {T['acc']};animation:in .6s cubic-bezier(.2,.7,.2,1) both}}
 .h:before{{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.18),transparent 40%);
    animation:luce 7s ease-in-out infinite}}
+.b1,.b2,.b3{{position:absolute;border-radius:50%;filter:blur(28px);opacity:.55;pointer-events:none}}
+.b1{{width:180px;height:180px;background:{T['acc']};top:-90px;right:-60px;opacity:.35;animation:vaga 9s ease-in-out infinite}}
+.b2{{width:150px;height:150px;background:{T['acc2']};bottom:-70px;left:-50px;opacity:.35;animation:vaga 11s ease-in-out infinite reverse}}
+.b3{{width:110px;height:110px;background:{col};top:40%;left:45%;opacity:.25;animation:vaga 13s ease-in-out infinite}}
+@keyframes vaga{{0%,100%{{transform:translate(0,0) scale(1)}}50%{{transform:translate(-25px,18px) scale(1.15)}}}}
+.chips{{display:flex;gap:6px;margin-top:10px;position:relative;flex-wrap:wrap}}
+.chips span{{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:{T['testo']};
+   backdrop-filter:blur(6px)}}
 @keyframes luce{{0%,100%{{transform:translate(-10%,-10%)}}50%{{transform:translate(15%,10%)}}}}
 @keyframes in{{from{{opacity:0;transform:translateY(14px) scale(.98)}}to{{opacity:1;transform:none}}}}
 .k{{font-size:13px;color:{testo2};display:flex;justify-content:space-between;align-items:center;position:relative}}
 .chip{{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:{T['testo']}}}
-.n{{font-size:40px;font-weight:800;letter-spacing:-1.5px;margin:6px 0 2px;position:relative}}
+.n{{font-size:46px;font-weight:700;letter-spacing:-2px;margin:6px 0 2px;position:relative;font-family:'Space Grotesk',Inter,sans-serif}}
 .n small{{font-size:22px;color:{muto};font-weight:700}}
 .d{{font-size:14px;font-weight:700;color:{col};position:relative}}
 .d span{{display:inline-block;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,{col} 18%,transparent);margin-left:6px}}
@@ -573,10 +660,11 @@ svg{{display:block;width:100%;height:130px;margin-top:10px;position:relative}}
 @keyframes pulsa{{0%{{transform:scale(1);opacity:.45}}100%{{transform:scale(3.2);opacity:0}}}}
 .leg{{display:flex;justify-content:space-between;font-size:11px;color:{muto};padding:2px 2px 6px;position:relative}}
 </style>
-<div class="h">
+<div class="h"><span class="b1"></span><span class="b2"></span><span class="b3"></span>
   <div class="k">Conto Demo · Capital.com <span class="chip">● Demo</span></div>
   <div class="n"><span id="int">0</span><small>,<span id="dec">00</span> €</small></div>
   <div class="d">{'▲' if su else '▼'} {num(abs(diff))} € dal bot<span>{'+' if su else '−'}{num(abs(perc))}%</span></div>
+  <div class="chips"><span>Oggi {'+' if oggi >= 0 else '−'}{num(abs(oggi))} €</span><span>{aperte} operazioni aperte</span></div>
   <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none">
     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity=".35"/>
       <stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>
@@ -595,7 +683,7 @@ function passo(t){{const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3), v=inizio
   if(k<1)requestAnimationFrame(passo);}}
 requestAnimationFrame(passo);
 </script>"""
-    components.html(html, height=330)
+    components.html(html, height=360)
 
 
 def barra_livelli(stop: float, tp: float, ingresso: float, ora: float) -> str:
@@ -743,7 +831,13 @@ def schermata_home():
         return pagina_lezione(m)
     etichetta, col, frase = stato_bot(m, ric)
     occhi = occhi_bot(m, ric)
-    st.markdown(f'<div class="top"><div class="top-l">{robot(40, occhi)}<h1>Ciao!</h1></div><span class="pill">{etichetta}</span></div>',
+    adesso = pd.Timestamp.now(tz="Europe/Rome")
+    saluto = "Buongiorno" if 5 <= adesso.hour < 13 else "Buon pomeriggio" if adesso.hour < 18 else "Buonasera"
+    giorni = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
+    mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+    st.markdown(f'<div class="top"><div class="top-l"><div class="avatar">{robot(38, occhi)}</div><div><div class="data">'
+                f'{giorni[adesso.weekday()]} {adesso.day} {mesi[adesso.month - 1]}</div><h1>{saluto}</h1></div></div>'
+                f'<span class="pill viva"><i style="background:{col}"></i>{etichetta}</span></div>',
                 unsafe_allow_html=True)
     cap0 = float((m or {}).get("capitale_piano") or PIANO.get("capitale", 0))
     # solo i punti del piano attuale (prima c'era il vecchio piano da 500 €)
@@ -755,13 +849,14 @@ def schermata_home():
     reale = float(base) + diff if base else attuale
     partenza = float(base) if base else cap0
     valori = [float(x[1]) - cap0 + partenza for x in storia]
-    hero_conto(reale, diff, partenza, valori, diff / partenza * 100 if partenza else 0)
-    if base:
-        st.markdown(f'<div class="nota" style="margin:-6px 4px 2px">Il bot conta da {num(float(base))} €: le operazioni fatte a mano '
-                    'prima non sono sue.</div>', unsafe_allow_html=True)
+    ieri = [float(x[1]) for x in storia if pd.Timestamp(x[0]) <= pd.Timestamp.now(tz="Europe/Rome") - pd.Timedelta(hours=24)]
+    oggi = attuale - (ieri[-1] if ieri else (float(storia[0][1]) if storia else attuale))
+    n_aperte = len((m or {}).get("posizioni") or []) + len((m or {}).get("posizioni_trend") or [])
+    hero_conto(reale, diff, partenza, valori, diff / partenza * 100 if partenza else 0, oggi, n_aperte)
     if True:
         professore("home_grafico", f"""
 - Il **numero grande** è il saldo vero del conto Demo, lo stesso che vedi su Capital.com.
+- "**dal bot**" è quanto ha fatto il bot da quando lavora (da {num(float(base or cap0))} €): le operazioni fatte a mano prima non sono sue.
 - La **linea** è il conto nel tempo, misurato a ogni giro del bot (ogni 30 minuti). **Verde** se oggi sei sopra la partenza, **rossa** se sotto.
   Il **puntino che pulsa** è il valore di adesso.
 - La **linea tratteggiata** è il punto di partenza del piano ({num(float(base or cap0), 0)} €): tutto quello che sta sopra è guadagno, sotto è perdita.
@@ -786,15 +881,46 @@ def schermata_home():
                         f'{d["motivo"]} · {quando:%d/%m %H:%M}</div></div></div>', unsafe_allow_html=True)
         break
 
+    lez_tutte = lezioni_di(m)
     with st.container(key="azioni", horizontal=True, wrap=False):
         st.button("Chiedi", icon=":material/forum:", on_click=vai, args=("chat",), width="stretch")
         st.button("Mercati", icon=":material/candlestick_chart:", on_click=vai, args=("mercati",), width="stretch")
-        st.button("Piano", icon=":material/flag:", on_click=vai, args=("altro",), width="stretch")
+        if lez_tutte:
+            st.button("Lezione", icon=":material/play_lesson:", on_click=apri_lezione, args=(lez_tutte[0]["id"],), width="stretch")
+        else:
+            st.button("Piano", icon=":material/flag:", on_click=vai, args=("altro",), width="stretch")
         st.button("Impara", icon=":material/school:", on_click=vai, args=("impara",), width="stretch")
 
-    st.markdown(f'<div class="bot-card">{robot(52, occhi)}<div style="flex:1;min-width:0"><div class="n">Sentinella '
-                f'<span class="dot" style="background:{col}"></span><span class="nota">{etichetta}</span></div>'
-                f'<div class="txt" style="margin-top:3px">{frase}</div></div></div>', unsafe_allow_html=True)
+    # tre numeri chiave
+    pos_all = ((m or {}).get("posizioni") or []) + ((m or {}).get("posizioni_trend") or [])
+    in_corso = sum(float(p.get("upl") or 0) for p in pos_all)
+    costo_notte = abs(float(((m or {}).get("costi_notte") or {}).get("totale") or 0))
+    verdi = sum(1 for r_ in panoramica() if r_["colore"] == "VERDE")
+    st.markdown('<div class="kpi">' + "".join(
+        f'<div><span class="kic" style="background:{c}22;color:{c}">{ic}</span><div class="kv" style="color:{cv}">{v_}</div><div class="kk">{k}</div></div>'
+        for ic, c, v_, cv, k in [("◎", T["acc"], euro_s(in_corso), T["su"] if in_corso >= 0 else T["giu"], "in corso"),
+                                 ("●", T["su"], str(verdi), T["testo"], "semafori verdi"),
+                                 ("☾", SEMAFORO["GIALLO"], f"{num(costo_notte, 0)} €", T["testo"], "costi notturni")]) + "</div>",
+                unsafe_allow_html=True)
+
+    # i mercati di oggi, da scorrere col dito
+    righe_m = sorted(panoramica(), key=lambda r_: ({"VERDE": 0, "GIALLO": 1, "ROSSO": 2}[r_["colore"]], -abs(r_["var"])))[:10]
+    if righe_m:
+        sezione("I mercati oggi", "scorri →")
+        with st.container(key="carosello", horizontal=True, wrap=False):
+            for r_ in righe_m:
+                k = re.sub(r"[^A-Za-z0-9]", "", r_["ticker"])
+                with st.container(key=f"tap_c{k}"):
+                    su = r_["var"] >= 0
+                    st.markdown(f'<div class="tile" style="--c:{SEMAFORO[r_["colore"]]}">{logo(r_["nome"], SEMAFORO[r_["colore"]])}'
+                                f'<div class="tn">{r_["nome"]}</div>{spark(r_["spark"], 116, 34)}'
+                                f'<div class="tp">{prezzo(r_["close"])}</div><div class="tv" style="color:{T["su"] if su else T["giu"]}">'
+                                f'{"+" if su else "−"}{num(abs(r_["var"]))}%</div></div>', unsafe_allow_html=True)
+                    st.button(r_["nome"], key=f"btn_c{k}", on_click=vai, args=("mercati", (r_["nome"], r_["ticker"])))
+
+    st.markdown(f'<div class="bot-card grande"><div class="aureola">{robot(64, occhi)}</div><div style="flex:1;min-width:0">'
+                f'<div class="n">Sentinella <span class="dot" style="background:{col}"></span><span class="nota">{etichetta}</span></div>'
+                f'<div class="fumetto">{frase}</div></div></div>', unsafe_allow_html=True)
     st.button("Parla con il bot", icon=":material/chat_bubble:", on_click=vai, args=("chat",), width="stretch", type="primary")
     professore("home_bot", """
 Il bot lavora **da solo sul conto Demo** con due strategie separate:
@@ -1139,6 +1265,51 @@ def schermata_mercati():
                 st.button(r["nome"], key=f"btn_{k}", on_click=vai, args=("mercati", (r["nome"], r["ticker"])))
 
 
+@st.dialog("Conferma l'operazione")
+def conferma_ordine(nome: str, ticker: str, distanza: float, rischio_pct: float, cambio: float):
+    """Apre davvero un acquisto sul conto DEMO, sempre con stop loss e take profit. È un'operazione TUA: il bot non la tocca."""
+    try:
+        br = capital.CapitalDemo()
+        br.accedi()
+        m_ = br.trova(ticker, nome)
+    except capital.CapitalErrore as e:
+        st.error(f"Non riesco a collegarmi a Capital.com: {str(e)[:150]}")
+        return
+    if not m_:
+        st.error("Non trovo questo strumento su Capital.com.")
+        return
+    if not m_["aperto"]:
+        st.warning("In questo momento il mercato è chiuso su Capital.com. Riprova in orario di borsa.")
+        return
+    cambio = 1.0 if m_["valuta"] == "EUR" else cambio
+    ingresso = m_["offer"]
+    distanza = max(distanza, m_["min_distanza_stop"] or 0)
+    rischio_eur = ss.capitale * rischio_pct / 100
+    size = min(capital.arrotonda_size(rischio_eur * cambio / distanza, m_["passo"]), m_["max_size"])
+    if size < m_["min_size"]:
+        st.error(f"La quantità minima di Capital.com ({quote(m_['min_size'])}) farebbe rischiare più di quanto hai scelto.")
+        return
+    dec = 5 if ingresso < 10 else 2
+    stop, tp = round(ingresso - distanza, dec), round(ingresso + L.RR * distanza, dec)
+    st.markdown(f'<div class="txt">Compri <b>{quote(size)}</b> di <b>{m_["nome"]}</b> a circa <b>{prezzo(ingresso)}</b> sul conto <b>Demo</b>.</div>'
+                f'{barra_livelli(stop, tp, ingresso, ingresso)}'
+                f'<div class="scen"><div style="background:color-mix(in srgb,{T["giu"]} 14%,transparent)"><div class="nota">Se va male</div>'
+                f'<div class="v" style="color:{T["giu"]}">−{num(size * distanza / cambio, 0)} €</div></div>'
+                f'<div style="background:color-mix(in srgb,{T["su"]} 14%,transparent)"><div class="nota">Se va bene</div>'
+                f'<div class="v" style="color:{T["su"]}">+{num(size * distanza * L.RR / cambio, 0)} €</div></div></div>'
+                '<div class="nota">Stop loss e take profit vengono impostati insieme all\'ordine. La trovi poi in Home → Le tue operazioni.</div>',
+                unsafe_allow_html=True)
+    if st.button("Conferma e apri", type="primary", width="stretch"):
+        try:
+            esito = br.compra(m_["epic"], size, stop=stop, tp=tp)
+        except capital.CapitalErrore as e:
+            st.error(f"Capital.com ha rifiutato l'ordine: {str(e)[:150]}")
+            return
+        st.success(f"Fatto! Operazione aperta a {prezzo(float(esito.get('livello') or ingresso))}. "
+                   "Al prossimo giro del bot (entro 30 minuti) la vedi in Home → Le tue operazioni.")
+        st.balloons()
+
+
 def dettaglio_mercato(nome: str, ticker: str):
     st.button("‹ Mercati", key="indietro", on_click=lambda: ss.update(aperto=None))
     d = dati_di(ticker)
@@ -1298,6 +1469,22 @@ Lo **stop loss** è il prezzo a cui l'operazione si chiude da sola in perdita. S
          + (f'<div class="nota" style="margin-top:6px">⚠️ {tp["avviso"]}</div>' if tp.get("avviso") else "")
          + ("" if v["colore"] == "VERDE" else '<div class="nota" style="margin-top:6px">Oggi il semaforo non è verde: '
             'questi numeri servono solo per imparare.</div>'))
+    sezione("Aprila sul Demo con il bot")
+    if not capital.credenziali_presenti():
+        card('<div class="txt">Per aprire operazioni direttamente da qui, l\'app deve potersi collegare al tuo conto <b>Demo</b>. '
+             'Si fa una volta sola, sul telefono:</div><div class="passo"><div class="num">1</div><div class="txt">Apri '
+             '<b>share.streamlit.io</b>, accedi, tocca <b>⋮</b> accanto a <i>tutor-trading</i> → <b>Settings</b> → <b>Secrets</b>.</div></div>'
+             '<div class="passo"><div class="num">2</div><div class="txt">Scrivi queste tre righe con <b>gli stessi valori</b> che hai messo '
+             'nei Secrets di GitHub, poi <b>Save</b>:<br><code>CAPITAL_API_KEY = "…"</code><br><code>CAPITAL_IDENTIFIER = "…"</code><br>'
+             '<code>CAPITAL_PASSWORD = "…"</code></div></div><div class="nota">Non incollarli mai in chat. L\'app usa solo il conto Demo.</div>')
+    else:
+        ok_regole = emo == "👍"
+        capito = ok_regole or st.checkbox("Il bot dice di aspettare: ho capito e voglio aprirla lo stesso (è un esercizio)",
+                                          key=f"capito_{ticker}")
+        if st.button(f"Apri {nome} sul Demo", type="primary", width="stretch", icon=":material/bolt:",
+                     disabled=not capito, key=f"apri_demo_{ticker}"):
+            conferma_ordine(nome, ticker, scelto["distanza"], rischio, cambio)
+
     with st.expander("✅ Checklist prima di premere Compra"):
         voci = ["C'è scritto Demo nell'app", "Il semaforo è verde e ho letto il perché", "Ho scelto lo stop e so perché sta lì",
                 "Ho scritto la quantità calcolata", "Stop-loss e Take profit sono attivi", "Ho scritto nel diario perché entro"]
@@ -1625,9 +1812,19 @@ def schermata_altro():
 if ss.pagina not in PAGINE:
     ss.pagina = "home"
 ss.barra = ss.pagina
-{"home": schermata_home, "mercati": schermata_mercati, "chat": schermata_chat,
- "impara": schermata_impara, "altro": schermata_altro}[ss.pagina]()
-
 with st.container(key="navbar"):
     st.segmented_control("Navigazione", list(PAGINE), format_func=lambda k: PAGINE[k], required=True, key="barra",
                          on_change=da_barra, label_visibility="collapsed", width="stretch")
+# scorri col dito a destra / sinistra per cambiare scheda (come le app moderne)
+components.html("""<script>
+const d = window.parent.document;
+if (!d.__ttSwipe) { d.__ttSwipe = true; let x0 = null, y0 = null, t0 = 0, ok = true;
+  d.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    ok = !e.target.closest('.st-key-carosello, .js-plotly-plot, .st-key-navbar, input, textarea, [data-baseweb="slider"]'); }, {passive: true});
+  d.addEventListener('touchend', e => { if (x0 === null || !ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null; if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || Date.now() - t0 > 700) return;
+    const b = [...d.querySelectorAll('.st-key-navbar button')]; const i = b.findIndex(x => x.getAttribute('aria-checked') === 'true');
+    const j = dx < 0 ? i + 1 : i - 1; if (j >= 0 && j < b.length) b[j].click(); }, {passive: true}); }
+</script>""", height=0)
+{"home": schermata_home, "mercati": schermata_mercati, "chat": schermata_chat,
+ "impara": schermata_impara, "altro": schermata_altro}[ss.pagina]()
