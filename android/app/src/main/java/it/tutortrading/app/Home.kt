@@ -171,6 +171,7 @@ fun PaginaHome(s: Stato) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 40.dp),
                verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Intestazione(data, "Il tuo conto") { PillolaStato(statoBot(m, s.ricerca)) } }
+        s.aggiornatoAlle?.let { t -> item { Text("Aggiornato alle ${"%02d:%02d".format(t.hour, t.minute)} · tira giù per aggiornare", style = Testo.piccolo, color = c.muto) } }
         if (m == null) {
             item { Messaggio(s.erroreMemoria ?: "Carico il conto…") }
             return@LazyColumn

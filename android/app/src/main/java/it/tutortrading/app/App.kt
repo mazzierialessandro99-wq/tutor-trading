@@ -76,11 +76,28 @@ class Stato : ViewModel() {
         caricaMercati()
     }
 
-    suspend fun aggiornaMemoria() {
+    var aggiornando by mutableStateOf(false)
+    var aggiornatoAlle by mutableStateOf<java.time.LocalTime?>(null)
+
+    /** Scorrimento verso il basso: rilegge subito memoria del bot, ricerca, piano e prezzi. */
+    fun aggiornaTutto() {
+        if (aggiornando) return
+        aggiornando = true
+        viewModelScope.launch {
+            ricerca = null; piano = null
+            aggiornaMemoria(forza = true)
+            caricaMercati()
+            delay(400)
+            aggiornando = false
+        }
+    }
+
+    suspend fun aggiornaMemoria(forza: Boolean = false) {
         try {
-            val t = System.currentTimeMillis() / 30_000
+            val t = if (forza) System.currentTimeMillis() else System.currentTimeMillis() / 30_000
             memoria = leggiMemoria(scarica("$REPO_RAW/dati/stato_sentinella.json?t=$t"))
             erroreMemoria = null
+            aggiornatoAlle = java.time.LocalTime.now(ROMA)
             if (ricerca == null) ricerca = runCatching { leggiRicerca(scarica("$REPO_RAW/dati/ricerca_esito.json")) }.getOrNull()
             if (piano == null) piano = runCatching { leggiPiano(scarica("$REPO_RAW/main/piano.json")) }.getOrNull()
         } catch (e: Exception) {
@@ -152,8 +169,8 @@ fun AppTutor(s: Stato = viewModel()) {
             BannerAggiornamento()
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondBoundsPageCount = 2) { p ->
                 when (p) {
-                    0 -> PaginaHome(s)
-                    1 -> PaginaMercati(s)
+                    0 -> Aggiornabile(s) { PaginaHome(s) }
+                    1 -> Aggiornabile(s) { PaginaMercati(s) }
                     2 -> PaginaBot(s)
                     3 -> PaginaImpara(s)
                     else -> PaginaAltro(s)
@@ -161,4 +178,23 @@ fun AppTutor(s: Stato = viewModel()) {
             }
         }
     }
+}
+
+/** Tira giù per aggiornare, come nelle app vere: dati del bot, prezzi e controllo di nuove versioni. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun Aggiornabile(s: Stato, contenuto: @Composable () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val stato = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = s.aggiornando,
+        onRefresh = { s.aggiornaTutto(); Aggiorna.controlla(ctx) },
+        state = stato,
+        modifier = Modifier.fillMaxSize(),
+        indicator = {
+            androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+                state = stato, isRefreshing = s.aggiornando, modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = C.surf, color = C.acc)
+        }
+    ) { contenuto() }
 }
