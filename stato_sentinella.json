@@ -7,7 +7,7 @@
    "colore": "ROSSO"
   },
   "^DJI": {
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "^GDAXI": {
    "colore": "GIALLO"
@@ -56,10 +56,10 @@
    "colore": "ROSSO"
   },
   "META": {
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "TSLA": {
-   "colore": "GIALLO"
+   "colore": "ROSSO"
   },
   "SOL-USD": {
    "colore": "ROSSO"
@@ -156,7 +156,7 @@
    "colore": "GIALLO"
   },
   "PEP": {
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "WMT": {
    "colore": "GIALLO"
@@ -171,7 +171,7 @@
    "colore": "ROSSO"
   },
   "AMD": {
-   "colore": "GIALLO"
+   "colore": "ROSSO"
   },
   "NFLX": {
    "colore": "ROSSO"
@@ -255,7 +255,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2026-12-07T15:07+01:00",
+ "ultimo_giro": "2026-12-07T15:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -369,7 +369,7 @@
  "giri": {
   "2026-W48": 229,
   "2026-W49": 365,
-  "2026-W50": 32
+  "2026-W50": 33
  },
  "storia": [
   [
@@ -2875,6 +2875,10 @@
   [
    "2026-12-07T15:07+01:00",
    101952.09
+  ],
+  [
+   "2026-12-07T15:37+01:00",
+   102403.15
   ]
  ],
  "posizioni": [
@@ -2885,8 +2889,8 @@
    "livello": 160.74,
    "stop": 153.09,
    "tp": 176.13,
-   "upl": 306.9,
-   "bid": 163.08
+   "upl": 430.16,
+   "bid": 164.02
   },
   {
    "nome": "Eni",
@@ -2895,8 +2899,8 @@
    "livello": 24.03,
    "stop": 23.0,
    "tp": 26.09,
-   "upl": 504.92,
-   "bid": 24.55
+   "upl": 553.47,
+   "bid": 24.6
   },
   {
    "nome": "TotalEnergies SE",
@@ -2905,8 +2909,8 @@
    "livello": 78.24,
    "stop": 75.03,
    "tp": 84.66,
-   "upl": 977.482,
-   "bid": 81.38
+   "upl": 1064.646,
+   "bid": 81.66
   },
   {
    "nome": "SAP",
@@ -2915,15 +2919,15 @@
    "livello": 191.65,
    "stop": 180.04,
    "tp": 214.86,
-   "upl": -116.3025,
-   "bid": 190.3
+   "upl": -103.38,
+   "bid": 190.45
   }
  ],
  "modalita": "automatica",
  "capitale_piano": 100000.0,
  "obiettivo": 200000.0,
  "tensione": false,
- "vix": 22.9,
+ "vix": 22.6,
  "eventi": {
   "SAP.DE": {
    "giorno": "2026-12-07",
@@ -3362,8 +3366,8 @@
    "livello": 495.1,
    "stop": 414.37,
    "tp": 656.56,
-   "upl": -73.49,
-   "bid": 452.85
+   "upl": -64.36,
+   "bid": 458.1
   },
   {
    "nome": "McDonald's",
@@ -3372,8 +3376,8 @@
    "livello": 284.15,
    "stop": 243.99,
    "tp": 364.46,
-   "upl": 8.04,
-   "bid": 286.45
+   "upl": 8.92,
+   "bid": 286.7
   },
   {
    "nome": "Wal-Mart Stores Inc",
@@ -3382,8 +3386,8 @@
    "livello": 131.99,
    "stop": 114.88,
    "tp": 166.33,
-   "upl": -35.39,
-   "bid": 127.62
+   "upl": -32.88,
+   "bid": 127.93
   },
   {
    "nome": "Enel",
@@ -3392,8 +3396,8 @@
    "livello": 9.47,
    "stop": 8.44431,
    "tp": 11.51922,
-   "upl": 63.92,
-   "bid": 9.94
+   "upl": 69.36,
+   "bid": 9.98
   },
   {
    "nome": "Avalanche/USD",
@@ -3402,8 +3406,8 @@
    "livello": 6.6506,
    "stop": 4.28486,
    "tp": 11.36684,
-   "upl": -61.72,
-   "bid": 5.6077
+   "upl": -63.63,
+   "bid": 5.5753
   },
   {
    "nome": "Exxon Mobil Corp",
@@ -3412,8 +3416,8 @@
    "livello": 159.15,
    "stop": 134.38,
    "tp": 208.69,
-   "upl": 22.06,
-   "bid": 163.08
+   "upl": 27.62,
+   "bid": 164.07
   },
   {
    "nome": "Eni",
@@ -3422,8 +3426,8 @@
    "livello": 24.03,
    "stop": 20.57,
    "tp": 30.81,
-   "upl": 20.8,
-   "bid": 24.55
+   "upl": 22.8,
+   "bid": 24.6
   },
   {
    "nome": "Procter & Gamble",
@@ -3432,8 +3436,8 @@
    "livello": 174.65,
    "stop": 153.56,
    "tp": 216.83,
-   "upl": 14.42,
-   "bid": 176.82
+   "upl": 15.42,
+   "bid": 176.97
   },
   {
    "nome": "Spain 35",
@@ -3442,8 +3446,8 @@
    "livello": 19219.1,
    "stop": 17245.83,
    "tp": 23165.63,
-   "upl": 22.1591,
-   "bid": 19531.2
+   "upl": 22.4076,
+   "bid": 19534.7
   },
   {
    "nome": "Meta Platforms Inc",
@@ -3452,8 +3456,8 @@
    "livello": 634.95,
    "stop": 457.08,
    "tp": 990.68,
-   "upl": 1.12,
-   "bid": 636.4
+   "upl": 11.19,
+   "bid": 649.42
   },
   {
    "nome": "TotalEnergies SE",
@@ -3462,8 +3466,8 @@
    "livello": 78.29,
    "stop": 68.22,
    "tp": 97.89,
-   "upl": 43.569,
-   "bid": 81.38
+   "upl": 47.658,
+   "bid": 81.67
   },
   {
    "nome": "Allianz",
@@ -3482,8 +3486,8 @@
    "livello": 364.68,
    "stop": 301.79,
    "tp": 490.46,
-   "upl": -24.12,
-   "bid": 353.85
+   "upl": -19.22,
+   "bid": 356.05
   },
   {
    "nome": "Coca-Cola Co",
@@ -3492,8 +3496,8 @@
    "livello": 98.06,
    "stop": 88.16,
    "tp": 117.85,
-   "upl": -22.11,
-   "bid": 96.5
+   "upl": -23.95,
+   "bid": 96.37
   },
   {
    "nome": "Netherlands 25",
@@ -3502,8 +3506,8 @@
    "livello": 1101.65,
    "stop": 1014.36,
    "tp": 1276.32,
-   "upl": 32.4042,
-   "bid": 1122.03
+   "upl": 33.7875,
+   "bid": 1122.9
   },
   {
    "nome": "Unicredit",
@@ -3512,8 +3516,8 @@
    "livello": 75.81,
    "stop": 60.74,
    "tp": 104.08,
-   "upl": 20.61668,
-   "bid": 77.84
+   "upl": 20.21044,
+   "bid": 77.8
   },
   {
    "nome": "Pfizer Inc",
@@ -3522,8 +3526,8 @@
    "livello": 28.53,
    "stop": 25.08,
    "tp": 35.43,
-   "upl": 18.22,
-   "bid": 28.98
+   "upl": 14.58,
+   "bid": 28.89
   },
   {
    "nome": "Eli Lilly & Co",
@@ -3532,8 +3536,8 @@
    "livello": 1400.42,
    "stop": 1162.04,
    "tp": 1877.18,
-   "upl": 22.69,
-   "bid": 1439.56
+   "upl": 10.82,
+   "bid": 1419.08
   },
   {
    "nome": "Merck & Co Inc - USD",
@@ -3542,8 +3546,8 @@
    "livello": 141.94,
    "stop": 117.95,
    "tp": 189.91,
-   "upl": 17.94,
-   "bid": 145.0
+   "upl": 12.96,
+   "bid": 144.15
   },
   {
    "nome": "Germany 40",
@@ -3552,8 +3556,8 @@
    "livello": 25141.0,
    "stop": 22682.13,
    "tp": 30033.73,
-   "upl": 38.5434,
-   "bid": 25817.2
+   "upl": 38.2299,
+   "bid": 25811.7
   },
   {
    "nome": "SAP",
@@ -3562,8 +3566,8 @@
    "livello": 191.8,
    "stop": 158.0,
    "tp": 259.32,
-   "upl": -6.165,
-   "bid": 190.3
+   "upl": -5.343,
+   "bid": 190.5
   },
   {
    "nome": "Chevron",
@@ -3572,8 +3576,8 @@
    "livello": 211.94,
    "stop": 181.78,
    "tp": 272.26,
-   "upl": 7.65,
-   "bid": 213.58
+   "upl": 13.58,
+   "bid": 214.85
   },
   {
    "nome": "Walt Disney Co",
@@ -3582,8 +3586,8 @@
    "livello": 126.4,
    "stop": 108.72,
    "tp": 161.76,
-   "upl": 29.21,
-   "bid": 130.09
+   "upl": 44.88,
+   "bid": 132.07
   },
   {
    "nome": "AbbVie",
@@ -3592,8 +3596,8 @@
    "livello": 296.63,
    "stop": 259.7,
    "tp": 370.5,
-   "upl": -21.92,
-   "bid": 290.85
+   "upl": -22.6,
+   "bid": 290.67
   },
   {
    "nome": "Visa Inc",
@@ -3602,8 +3606,8 @@
    "livello": 427.33,
    "stop": 371.41,
    "tp": 539.17,
-   "upl": 16.18,
-   "bid": 433.77
+   "upl": 20.95,
+   "bid": 435.67
   },
   {
    "nome": "ChainLink/USD",
@@ -3612,8 +3616,8 @@
    "livello": 9.18303,
    "stop": 6.16216,
    "tp": 15.22559,
-   "upl": -79.85,
-   "bid": 7.44777
+   "upl": -82.73,
+   "bid": 7.38508
   },
   {
    "nome": "Natural Gas",
@@ -3632,8 +3636,8 @@
    "livello": 5.6525,
    "stop": 4.73278,
    "tp": 7.44663,
-   "upl": 7.32375,
-   "bid": 5.6975
+   "upl": 6.103125,
+   "bid": 5.69
   },
   {
    "nome": "Johnson & Johnson",
@@ -3642,8 +3646,8 @@
    "livello": 275.15,
    "stop": 235.39,
    "tp": 354.67,
-   "upl": -18.55,
-   "bid": 269.9
+   "upl": -19.37,
+   "bid": 269.67
   },
   {
    "nome": "Mastercard Inc",
@@ -3652,8 +3656,8 @@
    "livello": 663.05,
    "stop": 575.13,
    "tp": 838.89,
-   "upl": 14.95,
-   "bid": 672.44
+   "upl": 23.05,
+   "bid": 677.53
   },
   {
    "nome": "Costco Wholesale Corporation",
@@ -3662,8 +3666,8 @@
    "livello": 1089.33,
    "stop": 970.76,
    "tp": 1326.47,
-   "upl": 27.15,
-   "bid": 1112.38
+   "upl": 30.38,
+   "bid": 1115.12
   },
   {
    "nome": "JPMorgan Chase & Co",
@@ -3672,8 +3676,8 @@
    "livello": 320.12,
    "stop": 279.07,
    "tp": 402.23,
-   "upl": -11.17,
-   "bid": 316.85
+   "upl": -11.44,
+   "bid": 316.77
   },
   {
    "nome": "Apple Inc",
@@ -3682,8 +3686,8 @@
    "livello": 357.54,
    "stop": 310.97,
    "tp": 450.68,
-   "upl": -29.77,
-   "bid": 347.68
+   "upl": -21.28,
+   "bid": 350.49
   },
   {
    "nome": "Pepsi",
@@ -3692,8 +3696,8 @@
    "livello": 144.31,
    "stop": 125.14,
    "tp": 182.65,
-   "upl": -36.17,
-   "bid": 139.36
+   "upl": -40.34,
+   "bid": 138.79
   },
   {
    "nome": "Ferrari - EUR",
@@ -3702,8 +3706,8 @@
    "livello": 372.08,
    "stop": 324.35,
    "tp": 467.36,
-   "upl": 9.5904,
-   "bid": 375.41
+   "upl": 7.8912,
+   "bid": 374.82
   }
  ],
  "chiuse": [
@@ -4266,8 +4270,8 @@
    "livello": 162.45,
    "stop": 154.54,
    "tp": 178.27,
-   "upl": 79.9,
-   "bid": 163.08
+   "upl": 199.11,
+   "bid": 164.02
   }
  ],
  "manuali_viste": {
