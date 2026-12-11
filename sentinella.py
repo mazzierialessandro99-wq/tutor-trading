@@ -346,18 +346,54 @@ def utc_str(iso_locale: str) -> str:
         return ""
 
 
-def risultato_chiusura(broker, epic: str, aperta_iso: str) -> float | None:
-    """Guadagno/perdita in euro di un'operazione chiusa, letto dallo storico di Capital.com."""
+def stima_chiusura(info: dict) -> float | None:
+    """Risultato atteso in euro dall'ultima foto dell'operazione: è uscita allo stop o al take profit,
+    quello più vicino all'ultimo prezzo visto. Il cambio lo ricava dal guadagno/perdita di quel momento."""
     try:
-        da = utc_str(aperta_iso)
-        movimenti = [t for t in broker.transazioni(5)
-                     if t.get("transactionType") == "TRADE" and t.get("instrumentName") == epic
-                     and str(t.get("dateUtc") or t.get("date") or "")[:16] >= da]
-        if not movimenti:
-            return None
-        return sum(float(str(t.get("size", "0")).replace(",", "")) for t in movimenti)
-    except Exception:
+        livello, size, bid, upl = (float(info[k]) for k in ("livello", "size", "bid", "upl"))
+    except (KeyError, TypeError, ValueError):
         return None
+    if bid == livello or size == 0:
+        return None
+    cambio = upl / ((bid - livello) * size)              # da valuta dello strumento a euro
+    uscite = [float(x) for x in (info.get("stop"), info.get("tp")) if x is not None]
+    if not uscite or not (0.3 < cambio < 3):
+        return None
+    uscita = min(uscite, key=lambda x: abs(x - bid))
+    return (uscita - livello) * size * cambio
+
+
+def risultato_chiusura(broker, info: dict, usate: list) -> float | None:
+    """Guadagno/perdita in euro di UNA operazione chiusa, dallo storico di Capital.com.
+    Prima sommava tutti i movimenti dello stesso strumento: se nello stesso momento si chiudevano due
+    operazioni su Exxon (la mia e la tua) le contava insieme. Ora sceglie UN solo movimento, quello più
+    vicino al risultato atteso, e lo segna come già usato. Se non lo trova, usa la stima."""
+    stima = stima_chiusura(info)
+    try:
+        da = utc_str(info.get("aperta", ""))
+        candidati = [t for t in broker.transazioni(5)
+                     if t.get("transactionType") == "TRADE" and t.get("instrumentName") == info.get("epic")
+                     and str(t.get("dateUtc") or t.get("date") or "")[:16] >= da
+                     and _chiave_mov(t) not in usate]
+    except Exception:
+        candidati = []
+    valore = lambda t: float(str(t.get("size", "0")).replace(",", ""))
+    scelto = None
+    if stima is not None and candidati:
+        vicino = min(candidati, key=lambda t: abs(valore(t) - stima))
+        if abs(valore(vicino) - stima) <= 0.25 * abs(stima) + 20:
+            scelto = vicino
+    elif stima is None and len(candidati) == 1:
+        scelto = candidati[0]
+    if scelto is not None:
+        usate.append(_chiave_mov(scelto))
+        del usate[:-300]
+        return valore(scelto)
+    return round(stima, 2) if stima is not None else None
+
+
+def _chiave_mov(t: dict) -> str:
+    return f"{t.get('reference')}|{t.get('dateUtc') or t.get('date')}|{t.get('size')}"
 
 
 def aggiorna_costi_notte(broker, stato: dict):
@@ -899,6 +935,18 @@ def collega_broker():
 # ------------------------------------------------------------------------------
 # GIRO DI CONTROLLO
 # ------------------------------------------------------------------------------
+def correggi_storico(stato: dict):
+    """Correzioni una tantum di risultati registrati male in passato (ognuna si applica una volta sola)."""
+    fatte = stato.setdefault("correzioni", [])
+    if "exxon-2026-12-11" not in fatte:
+        # l'11/12 alle 15:37 si sono chiuse insieme la Exxon del bot e la tua: il vecchio calcolo le aveva sommate
+        # (−2.041,67 €). Divido a metà: le due perdite erano quasi uguali (stop a 153,09 e 154,54, quantità simili).
+        for c in stato.get("chiuse", []):
+            if c.get("epic") == "XOM" and str(c.get("chiusa", "")).startswith("2026-12-11") and c.get("euro") == -2041.67:
+                c["euro"], c["stimato"] = -1020.84, True
+        fatte.append("exxon-2026-12-11")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prova", action="store_true", help="manda subito un messaggio di prova")
@@ -908,6 +956,7 @@ def main():
     stato = json.loads(STATO_FILE.read_text()) if STATO_FILE.exists() else {}
     primo_giro = not stato
     stato.setdefault("asset", {})
+    correggi_storico(stato)
     ora = datetime.now(ROMA)
     oggi = ora.date().isoformat()
     in_orario = DALLE <= f"{ora:%H:%M}" <= ALLE
@@ -998,7 +1047,8 @@ def main():
         prima_aperte = stato.get("aperte", {})
         for deal, info in prima_aperte.items():
             if deal not in aperte_ora:
-                euro_ris = risultato_chiusura(broker, info.get("epic", ""), info.get("aperta", "")) if info.get("epic") else None
+                euro_ris = (risultato_chiusura(broker, info, stato.setdefault("movimenti_usati", []))
+                            if info.get("epic") else None)
                 stato.setdefault("chiuse", []).append({"nome": info.get("nome", "Operazione"), "epic": info.get("epic"),
                                                        "palestra": bool(info.get("palestra")),
                                                        "aperta": info.get("aperta"), "chiusa": ora.isoformat(timespec="minutes"),
@@ -1016,8 +1066,12 @@ def main():
                 annota(stato, ora, info.get("nome", "Operazione"), "Operazione chiusa",
                        "risultato non disponibile" if euro_ris is None else f"risultato {euro(euro_ris)}",
                        "🏁" if euro_ris is None else ("✅" if euro_ris > 0 else "❌"))
+        # ultima foto di ogni operazione (livello, quantità, stop, take profit, prezzo, risultato): serve a capire
+        # quanto ha reso quando si chiude
         stato["aperte"] = {p["dealId"]: {**{"nome": p["nome"], "epic": p["epic"], "aperta": ora.isoformat(timespec="minutes")},
-                                         **prima_aperte.get(p["dealId"], {}), "epic": p["epic"]} for p in posizioni}
+                                         **prima_aperte.get(p["dealId"], {}), "epic": p["epic"],
+                                         **{k: p[k] for k in ("livello", "size", "stop", "tp", "bid", "upl") if p.get(k) is not None}}
+                           for p in posizioni}
         # tempo scaduto (come nei test): dopo 60 giorni di borsa (~84 di calendario) senza stop né take profit, si chiude
         for p in list(posizioni):
             info = stato["aperte"].get(p["dealId"], {})
