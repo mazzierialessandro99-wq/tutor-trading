@@ -238,6 +238,34 @@ ASSET_EXTRA = {
 }
 
 
+# SETTORI: mercati che di solito si muovono insieme. Il bot ne tiene al massimo uno per settore
+# (piano.json -> "max_per_settore"), così una notizia sola non colpisce più operazioni alla volta.
+_SETTORI = {
+    "energia": ["CL=F", "NG=F", "XOM", "CVX", "TTE.PA", "ENI.MI"],
+    "metalli preziosi": ["GC=F", "SI=F", "PL=F"],
+    "metalli industriali": ["HG=F"],
+    "indici USA": ["^GSPC", "^NDX", "^DJI", "^RUT"],
+    "indici Europa": ["^GDAXI", "FTSEMIB.MI", "^STOXX50E", "^FCHI", "^AEX", "^IBEX"],
+    "valute": ["EURUSD=X", "GBPUSD=X", "AUDUSD=X", "NZDUSD=X"],
+    "tecnologia": ["AAPL", "MSFT", "NVDA", "GOOGL", "META", "AVGO", "ORCL", "CRM", "AMD", "NFLX", "ADBE",
+                   "INTC", "CSCO", "IBM", "QCOM", "SAP.DE", "ASML.AS"],
+    "banche e finanza": ["JPM", "V", "MA", "BAC", "GS", "ALV.DE", "ISP.MI", "UCG.MI"],
+    "salute": ["UNH", "JNJ", "LLY", "ABBV", "PFE", "MRK"],
+    "consumi": ["AMZN", "TSLA", "PG", "HD", "COST", "KO", "PEP", "WMT", "DIS", "MCD", "NKE", "MC.PA", "RACE.MI"],
+    "industria": ["BA", "CAT", "SIE.DE"],
+    "servizi pubblici": ["ENEL.MI"],
+}
+SETTORE = {t: nome for nome, tickers in _SETTORI.items() for t in tickers}
+
+
+def settore(ticker: str | None) -> str | None:
+    if not ticker:
+        return None
+    if is_cripto(ticker):
+        return "cripto"
+    return SETTORE.get(ticker)
+
+
 def mercati(piano: dict | None = None) -> dict:
     """Mercati sorvegliati secondo il piano: 'base' (20) oppure 'esteso' (base + aggiuntivi)."""
     piano = piano if piano is not None else {}

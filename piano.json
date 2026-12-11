@@ -19,6 +19,7 @@
   "rischio_per_operazione": 1.0,
   "rischio_cripto": 0.5,
   "max_posizioni_aperte": 10,
+  "max_per_settore": 1,
   "stop_giornaliero_pct": 2,
   "stop_settimanale_pct": 4,
   "stop_mensile_pct": 8,

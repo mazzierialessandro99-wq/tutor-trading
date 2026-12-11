@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -470,16 +471,66 @@ def msg_stato(auto_attivo: bool, conto: dict | None, risultati: dict | None, pos
 # ------------------------------------------------------------------------------
 # ESECUZIONE AUTOMATICA (solo DEMO)
 # ------------------------------------------------------------------------------
+MAX_PER_SETTORE = int(PIANO.get("max_per_settore", 1))
+
+
+def _chiave_nome(x: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(x).lower())
+
+
+# nomi con cui Capital.com chiama indici e materie prime (non somigliano ai nostri)
+ALIAS_CAPITAL = {"us500": "^GSPC", "us100": "^NDX", "us30": "^DJI", "us2000": "^RUT", "germany40": "^GDAXI",
+                 "italy40": "FTSEMIB.MI", "eu50": "^STOXX50E", "euro50": "^STOXX50E", "france40": "^FCHI",
+                 "netherlands25": "^AEX", "spain35": "^IBEX", "gold": "GC=F", "silver": "SI=F", "platinum": "PL=F",
+                 "copper": "HG=F", "oilcrude": "CL=F", "crudeoil": "CL=F", "oilwti": "CL=F", "naturalgas": "NG=F",
+                 "waltdisney": "DIS", "eurusd": "EURUSD=X", "gbpusd": "GBPUSD=X", "audusd": "AUDUSD=X", "nzdusd": "NZDUSD=X"}
+
+
+def ticker_di(p: dict, stato: dict) -> str | None:
+    """Da una posizione del broker al ticker del bot: prima dalla memoria (epic visti all'apertura),
+    poi dal nome (es. "Exxon Mobil Corp" -> ExxonMobil, "TotalEnergies SE" -> TotalEnergies)."""
+    t = stato.get("epic_ticker", {}).get(p.get("epic"))
+    if t:
+        return t
+    intero = _chiave_nome(p.get("nome", ""))
+    for alias, tk in ALIAS_CAPITAL.items():
+        if intero.startswith(alias):
+            return tk
+    parola = _chiave_nome(str(p.get("nome", "")).split(" ")[0])
+    if len(parola) < 3:
+        return None
+    for nome, (tk, _) in L.mercati(PIANO).items():
+        k = _chiave_nome(nome)
+        if k.startswith(parola) or parola.startswith(k):
+            return tk
+    return None
+
+
+def stesso_settore(ticker: str, posizioni: list[dict], stato: dict) -> list[str]:
+    """Nomi delle operazioni già aperte nello stesso settore del ticker."""
+    sett = L.settore(ticker)
+    if not sett:
+        return []
+    return [p.get("nome", "?") for p in posizioni if L.settore(ticker_di(p, stato)) == sett]
+
+
 def prova_ad_aprire(broker, ticker: str, nome: str, v: dict, eurusd: float, posizioni: list[dict],
-                    fattore_rischio: float = 1.0) -> tuple[dict | None, str]:
+                    fattore_rischio: float = 1.0, stato: dict | None = None,
+                    altre: list[dict] | None = None) -> tuple[dict | None, str]:
     """Apre un acquisto rispettando il piano. Restituisce (operazione, motivo se non aperta)."""
     if len(posizioni) >= MAX_APERTE:
         return None, f"ci sono già {len(posizioni)} operazioni aperte (massimo {MAX_APERTE} nel tuo piano)"
     m = broker.trova(ticker, nome)
     if not m:
         return None, "non ho trovato lo strumento su Capital.com"
-    if any(p["epic"] == m["epic"] for p in posizioni):
-        return None, "c'è già un'operazione aperta su questo mercato"
+    if stato is not None:
+        stato.setdefault("epic_ticker", {})[m["epic"]] = ticker
+    if any(p["epic"] == m["epic"] for p in posizioni + (altre or [])):
+        return None, "c'è già un'operazione aperta su questo mercato (mia o tua)"
+    vicini = stesso_settore(ticker, posizioni + (altre or []), stato or {})
+    if len(vicini) >= MAX_PER_SETTORE:
+        return None, (f"nel settore {L.settore(ticker)} c'è già {', '.join(vicini)}: "
+                      "si muovono insieme, una seconda raddoppierebbe il rischio sulla stessa notizia")
     if not m["aperto"]:
         return None, "il mercato su Capital.com in questo momento è chiuso"
     if m["valuta"] not in ("EUR", "USD"):
@@ -1081,7 +1132,7 @@ def main():
                 motivo = blocco[1]
             elif auto_attivo:
                 try:
-                    op, motivo = prova_ad_aprire(broker, ticker, nome, v, eurusd, posizioni)
+                    op, motivo = prova_ad_aprire(broker, ticker, nome, v, eurusd, posizioni, stato=stato, altre=pos_manuali)
                 except C.CapitalErrore as e:
                     op, motivo = None, f"Capital.com ha rifiutato l'ordine ({str(e)[:100]})"
                 if op:
