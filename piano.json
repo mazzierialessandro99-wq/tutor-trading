@@ -26,7 +26,7 @@
     "pareggio_a": 0.5,
     "insegui_da": 1.0,
     "insegui_distanza": 0.5,
-    "perdita_max_aperte_pct": 2.0
+    "perdita_max_aperte_pct": 3.0
   },
   "orari_avvisi": [
     "07:00",
