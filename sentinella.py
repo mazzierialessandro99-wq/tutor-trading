@@ -554,21 +554,112 @@ def permesso_cfg(dati: dict, stato: dict, oggi: str) -> tuple[bool, str]:
     return True, ""
 
 
-def gestisci_pareggio(broker, stato: dict, posizioni: list[dict], messaggi: list[str]):
-    """Stop spostato al prezzo d'ingresso quando l'operazione guadagna quanto rischiava."""
-    for p in posizioni:
-        info = stato.get("aperte", {}).get(p.get("dealId"), {})
-        livello, distanza = info.get("livello"), info.get("distanza")
-        if not livello or not distanza or info.get("pareggio_fatto") or p.get("bid") is None:
+# PROTEZIONE (piano.json -> "protezione"): i guadagni non si restituiscono e la perdita totale ha un tetto.
+#   pareggio_a: quando il prezzo è salito di 0,5 volte il rischio, lo stop va al prezzo d'ingresso
+#   insegui_da / insegui_distanza: da +1 volta il rischio lo stop segue il massimo, mezzo rischio sotto
+#   perdita_max_aperte_pct: se le operazioni del bot, sommate, perdono più di questa % del capitale -> le chiude tutte
+PROT = {"pareggio_a": 0.5, "insegui_da": 1.0, "insegui_distanza": 0.5, "perdita_max_aperte_pct": 2.0,
+        **(PIANO.get("protezione") or {})}
+
+
+def _arrotonda(x: float) -> float:
+    return round(x, 4 if abs(x) < 10 else 2)
+
+
+def proteggi_guadagni(broker, stato: dict, posizioni: list[dict], messaggi: list[str], ora: datetime,
+                      chi: str = "bot") -> None:
+    """Alza lo stop man mano che l'operazione guadagna (mai abbassarlo). Se il prezzo è già tornato sotto
+    il livello di protezione tra un giro e l'altro, chiude subito: è quello che avrebbe fatto lo stop."""
+    memoria = stato.setdefault("protezione", {})
+    for p in list(posizioni):
+        if p.get("bid") is None or p.get("livello") is None:
             continue
-        if float(p["bid"]) >= float(livello) + float(distanza) and float(p.get("stop") or 0) < float(livello):
-            try:
-                broker.sposta_stop(p["dealId"], float(livello), p.get("tp"))
-                info["pareggio_fatto"] = True
-                messaggi.append(f"🛡️ <b>{info.get('nome', p.get('nome'))}</b>: guadagna già quanto rischiava, "
-                                f"ho spostato lo stop-loss al prezzo d'ingresso. Da ora, nel peggiore dei casi, esce a zero.")
-            except C.CapitalErrore as e:
-                print(f"Stop a pareggio non riuscito su {p.get('nome')}: {e}")
+        info = memoria.setdefault(p["dealId"], {})
+        nome = p.get("nome", "Operazione")
+        ingresso, bid = float(p["livello"]), float(p["bid"])
+        stop = float(p["stop"]) if p.get("stop") is not None else None
+        if not info.get("rischio"):                      # quanto rischiava all'inizio (in punti di prezzo)
+            dist = stato.get("aperte", {}).get(p["dealId"], {}).get("distanza")
+            if dist:
+                info["rischio"] = float(dist)
+            elif stop is not None and stop < ingresso:
+                info["rischio"] = ingresso - stop
+            else:
+                continue
+        r = float(info["rischio"])
+        info["massimo"] = max(float(info.get("massimo") or bid), bid)
+        salita = (info["massimo"] - ingresso) / r
+        if salita >= PROT["insegui_da"]:
+            nuovo, fase = info["massimo"] - PROT["insegui_distanza"] * r, 2
+        elif salita >= PROT["pareggio_a"]:
+            nuovo, fase = ingresso, 1
+        else:
+            continue
+        nuovo = _arrotonda(nuovo)
+        if stop is not None and nuovo <= stop:
+            continue                                    # lo stop è già più alto: non si abbassa mai
+        try:
+            if nuovo >= bid:                            # il prezzo è già sceso sotto la protezione: si esce adesso
+                broker.chiudi(p["dealId"])
+                upl = float(p.get("upl") or 0)
+                posizioni.remove(p)
+                memoria.pop(p["dealId"], None)
+                if chi == "bot":
+                    info_a = stato.get("aperte", {}).pop(p["dealId"], {})
+                    stato.setdefault("chiuse", []).append({"nome": info_a.get("nome", nome), "epic": p.get("epic"),
+                                                           "palestra": bool(info_a.get("palestra")), "aperta": info_a.get("aperta"),
+                                                           "chiusa": ora.isoformat(timespec="minutes"), "euro": upl})
+                messaggi.append(f"🛡️ <b>{nome}</b>{' (tua)' if chi != 'bot' else ''}: era arrivata a guadagnare "
+                                f"{num(salita, 1)} volte il rischio ed è tornata sotto il livello di protezione. "
+                                f"L'ho chiusa invece di aspettare lo stop-loss: risultato circa <b>{euro(upl)}</b>.")
+                annota(stato, ora, nome, "Chiusa per proteggere il guadagno", f"circa {euro(upl)}", "🛡️")
+                continue
+            broker.sposta_stop(p["dealId"], nuovo, p.get("tp"))
+            p["stop"] = nuovo
+        except C.CapitalErrore as e:
+            print(f"Protezione non riuscita su {nome}: {e}")
+            continue
+        if info.get("fase", 0) < fase:                  # un messaggio solo quando cambia la fase, non a ogni ritocco
+            info["fase"] = fase
+            testo = ("ha guadagnato metà di quanto rischiava: stop spostato al prezzo d'ingresso. "
+                     "Nel peggiore dei casi ora esce a zero." if fase == 1 else
+                     f"ha guadagnato quanto rischiava: da ora lo stop segue il prezzo (ora {prezzo(nuovo)}) "
+                     "e il guadagno minimo è garantito.")
+            messaggi.append(f"🛡️ <b>{nome}</b>{' (tua)' if chi != 'bot' else ''} {testo}")
+            annota(stato, ora, nome, "Guadagno protetto", f"stop a {prezzo(nuovo)}", "🛡️")
+
+
+def limite_perdita_aperte(broker, stato: dict, posizioni: list[dict], messaggi: list[str], ora: datetime) -> bool:
+    """Guarda TUTTE le operazioni del bot insieme: se la loro perdita sommata supera il tetto, le chiude."""
+    soglia = CAPITALE * float(PROT["perdita_max_aperte_pct"]) / 100
+    totale = sum(float(p.get("upl") or 0) for p in posizioni)
+    if soglia <= 0 or not posizioni or totale > -soglia:
+        return False
+    chiuse, totale_chiuso = [], 0.0
+    for p in list(posizioni):
+        try:
+            broker.chiudi(p["dealId"])
+        except C.CapitalErrore as e:
+            print(f"Chiusura per limite di perdita non riuscita su {p.get('nome')}: {e}")
+            continue
+        upl = float(p.get("upl") or 0)
+        posizioni.remove(p)
+        info = stato.get("aperte", {}).pop(p["dealId"], {})
+        stato.get("protezione", {}).pop(p["dealId"], None)
+        stato.setdefault("chiuse", []).append({"nome": info.get("nome", p.get("nome")), "epic": p.get("epic"),
+                                               "palestra": bool(info.get("palestra")), "aperta": info.get("aperta"),
+                                               "chiusa": ora.isoformat(timespec="minutes"), "euro": upl})
+        chiuse.append(f"{p.get('nome')} ({euro(upl)})")
+        totale_chiuso += upl
+    if chiuse:
+        stato["stop_aperte"] = ora.date().isoformat()
+        messaggi.append(f"⛔ <b>Chiudo tutto</b>: le mie operazioni insieme perdevano {euro(totale)}, oltre il tetto di "
+                        f"−{num(soglia)} € ({pct(float(PROT['perdita_max_aperte_pct']))}% del capitale).\n"
+                        f"Chiuse: {', '.join(chiuse)}.\nTotale circa <b>{euro(totale_chiuso)}</b>. "
+                        "Oggi non apro altro. Le tue operazioni e il trend mensile non li tocco.")
+        annota(stato, ora, "Conto", "Chiuse tutte le operazioni del bot",
+               f"perdita sommata {euro(totale)}, tetto −{num(soglia)} €", "⛔")
+    return bool(chiuse)
 
 
 def annota(stato: dict, ora: datetime, mercato: str, decisione: str, motivo: str, icona: str = "•"):
@@ -805,6 +896,7 @@ def main():
     # ---- 3. conto Capital.com (solo in modalità automatica) ----
     broker, conto, posizioni, risultati, blocco, attuale = None, None, [], None, None, None
     pos_trend: list[dict] = []
+    pos_manuali: list[dict] = []
     if AUTOMATICO:
         broker = collega_broker()
         if broker is None:
@@ -898,6 +990,15 @@ def main():
             messaggi.append(f"⏳ <b>{info.get('nome', p.get('nome'))}</b>: aperta da {giorni} giorni senza toccare né stop né "
                             f"take profit. Come da regola la chiudo: risultato circa <b>{euro(upl)}</b>.")
             annota(stato, ora, info.get("nome", p.get("nome")), "Chiusa per tempo scaduto", f"dopo {giorni} giorni, circa {euro(upl)}", "⏳")
+        # protezione: guadagni bloccati man mano che salgono, e tetto alla perdita di tutte le operazioni insieme
+        proteggi_guadagni(broker, stato, posizioni, messaggi, ora)
+        if PIANO.get("correggi_mie", True) and not stato.get("pausa"):
+            proteggi_guadagni(broker, stato, pos_manuali, messaggi, ora, chi="tua")
+        vive = {p["dealId"] for p in posizioni} | {p["dealId"] for p in pos_manuali}
+        stato["protezione"] = {k: v for k, v in stato.get("protezione", {}).items() if k in vive}
+        limite_perdita_aperte(broker, stato, posizioni, messaggi, ora)
+        if stato.get("stop_aperte") == oggi and not blocco:
+            blocco = ("giorno", "oggi ho già chiuso tutto per il tetto di perdita sulle operazioni aperte", 0.0)
         if blocco and stato.get("blocco_avvisato") != f"{blocco[0]}:{chiavi_periodo(ora)[blocco[0]]}":
             messaggi.append(f"⛔ <b>Mi fermo</b>: {blocco[1]}. Niente nuove operazioni "
                             f"{next(f for n, _, _, f in LIMITI if n == blocco[0])}. Fa parte del piano: proteggere il conto.")
@@ -918,9 +1019,6 @@ def main():
             fine = " 🏆 <b>Obiettivo raggiunto!</b> Ora rivediamo insieme il piano." if t >= round(ob) else ""
             messaggi.append(f"🎉 Tappa superata: sul conto ci sono ora più di <b>{num(t, 0)} €</b> "
                             f"(+{(t / partenza - 1) * 100:.0f}% dall'inizio del piano).\n{barra(attuale)}{fine}")
-
-    if broker is not None and auto_attivo and CFG and CFG.get("pareggio"):
-        gestisci_pareggio(broker, stato, posizioni, messaggi)
 
     if "/stato" in comandi:
         messaggi.append(msg_stato(auto_attivo, conto, risultati, posizioni, attuale))

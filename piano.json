@@ -22,6 +22,12 @@
   "stop_giornaliero_pct": 2,
   "stop_settimanale_pct": 4,
   "stop_mensile_pct": 8,
+  "protezione": {
+    "pareggio_a": 0.5,
+    "insegui_da": 1.0,
+    "insegui_distanza": 0.5,
+    "perdita_max_aperte_pct": 2.0
+  },
   "orari_avvisi": [
     "07:00",
     "23:00"
