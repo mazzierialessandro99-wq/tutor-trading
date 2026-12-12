@@ -1,0 +1,28 @@
+# Prova della protezione (stop al pareggio, stop che insegue, limite per settore) sulla strategia migliore. Solo a mano.
+# L'esito va in prova_protezione.json sul branch dati e NON cambia il bot.
+name: Prova protezione
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write              # per salvare l'esito sul branch dati
+
+jobs:
+  ricerca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-sentinella.txt
+      - run: pip install -r requirements-sentinella.txt
+      - name: Prova della protezione sulla strategia migliore
+        run: python prova_protezione.py
+      - name: Salva l'esito sul branch dati
+        run: bash strumenti/memoria.sh salva prova_protezione.json
