@@ -870,8 +870,8 @@ def stato_bot(m: dict | None, ric: dict | None) -> tuple[str, str, str]:
     if m.get("modalita") == "automatica" and vinc:
         return "Opero sul Demo", SEMAFORO["VERDE"], "Opero con la regola promossa dalla ricerca della settimana."
     if m.get("modalita") == "automatica" and PIANO.get("palestra"):
-        return "Palestra sul Demo", SEMAFORO["VERDE"], ("Opero sul Demo la strategia di base: ogni operazione è un esperimento "
-                                                         "per studiare il mercato dal vivo.")
+        return "Palestra sul Demo", SEMAFORO["VERDE"], ("Opero sul Demo la strategia migliore trovata dalla ricerca (rottura dei massimi a 55 giorni, "
+                                                         "take profit 1:3, solo con il mercato USA in trend): ogni operazione è un esperimento.")
     if m.get("modalita") == "automatica":
         return "Osservo", SEMAFORO["GIALLO"], "Guardo i mercati senza operare: la ricerca non trova un vantaggio affidabile."
     return "Solo avvisi", SEMAFORO["GIALLO"], "Ti mando gli avvisi su Telegram: gli ordini li metti tu."

@@ -65,8 +65,12 @@ CFG = (RICERCA or {}).get("vincitrice")          # None = nessuna regola promoss
 PALESTRA = bool(PIANO.get("palestra"))
 GIORNI_MAX = 84                                     # 60 giorni di borsa, come nel backtest
 TREND = PIANO.get("trend_mensile") or {}          # {"attivo": true, "capitale": 50000}
+# Strategia della Palestra: si sceglie in piano.json -> "strategia_palestra" (la migliore trovata dalla ricerca).
+# Se manca, quella di base (ritracciamento, 1:2).
+STRATEGIA_PALESTRA = {"strategia": "ritracciamento", "rr": 2.0, "pareggio": False, "filtro": "sempre",
+                      **(PIANO.get("strategia_palestra") or {})}
 if not CFG and PALESTRA:
-    CFG = {"strategia": "ritracciamento", "rr": 2.0, "pareggio": False, "filtro": "sempre", "palestra": True}
+    CFG = {**STRATEGIA_PALESTRA, "palestra": True}
 if CFG:
     L.RR = float(CFG.get("rr", L.RR))
 NOMI_FILTRO = {"sempre": "sempre", "trend": "solo con il mercato USA in trend positivo",
@@ -80,8 +84,10 @@ NOMI_STRATEGIA = {"ritracciamento": "ritracciamento in trend (EMA 200 + RSI)",
 def descrizione_ricerca() -> str:
     if CFG and CFG.get("palestra"):
         data = str((RICERCA or {}).get("data", ""))[:10] or "—"
-        return (f"🧪 <b>Palestra sul Demo</b>: la ricerca del {data} non promuove nessuna regola, ma qui opero lo stesso "
-                "la strategia di base (ritracciamento, 1:2) per studiare il mercato dal vivo. Ogni operazione è un esperimento.")
+        return (f"🧪 <b>Palestra sul Demo</b>: la ricerca del {data} non promuove nessuna regola con la sua soglia severa, "
+                f"quindi qui opero la migliore che ha trovato: <b>{NOMI_STRATEGIA.get(CFG['strategia'], CFG['strategia'])}</b>, "
+                f"take profit 1:{CFG['rr']:.0f}, {NOMI_FILTRO.get(CFG['filtro'], CFG['filtro'])}. "
+                "Ogni operazione è un esperimento per studiare il mercato dal vivo.")
     if not RICERCA:
         return "🔬 Ricerca: non ancora disponibile, quindi non apro operazioni."
     data = str(RICERCA.get("data", ""))[:10]
@@ -645,8 +651,10 @@ def permesso_cfg(dati: dict, stato: dict, oggi: str) -> tuple[bool, str]:
 #   pareggio_a: quando il prezzo è salito di 0,5 volte il rischio, lo stop va al prezzo d'ingresso
 #   insegui_da / insegui_distanza: da +1 volta il rischio lo stop segue il massimo, mezzo rischio sotto
 #   perdita_max_aperte_pct: se le operazioni del bot, sommate, perdono più di questa % del capitale -> le chiude tutte
+#   bot / tue: su quali operazioni alzare lo stop. Sulla strategia "rottura 1:3" la prova sul passato
+#   (prova_protezione.py, 12/12/2026) dice di NON farlo sul bot: taglia i vincenti (da +51% a -25% in 3 anni).
 PROT = {"pareggio_a": 0.5, "insegui_da": 1.0, "insegui_distanza": 0.5, "perdita_max_aperte_pct": 2.0,
-        **(PIANO.get("protezione") or {})}
+        "bot": True, "tue": True, **(PIANO.get("protezione") or {})}
 
 
 def _arrotonda(x: float) -> float:
@@ -1096,8 +1104,9 @@ def main():
                             f"take profit. Come da regola la chiudo: risultato circa <b>{euro(upl)}</b>.")
             annota(stato, ora, info.get("nome", p.get("nome")), "Chiusa per tempo scaduto", f"dopo {giorni} giorni, circa {euro(upl)}", "⏳")
         # protezione: guadagni bloccati man mano che salgono, e tetto alla perdita di tutte le operazioni insieme
-        proteggi_guadagni(broker, stato, posizioni, messaggi, ora)
-        if PIANO.get("correggi_mie", True) and not stato.get("pausa"):
+        if PROT.get("bot"):
+            proteggi_guadagni(broker, stato, posizioni, messaggi, ora)
+        if PROT.get("tue") and PIANO.get("correggi_mie", True) and not stato.get("pausa"):
             proteggi_guadagni(broker, stato, pos_manuali, messaggi, ora, chi="tua")
         vive = {p["dealId"] for p in posizioni} | {p["dealId"] for p in pos_manuali}
         stato["protezione"] = {k: v for k, v in stato.get("protezione", {}).items() if k in vive}
