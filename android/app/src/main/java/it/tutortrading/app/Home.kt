@@ -47,7 +47,7 @@ fun statoBot(m: Memoria?, r: Ricerca?): StatoBot {
         fermo -> StatoBot("Fermo?", Colore.ROSSO, "Non do notizie da più di un'ora: il motore potrebbe essersi fermato.")
         m.pausa || m.modalita == "pausa" -> StatoBot("In pausa", Colore.GIALLO, "Sono in pausa: guardo i mercati ma non apro operazioni. Scrivi /riprendi su Telegram.")
         m.modalita == "automatica" && r?.promossa != null -> StatoBot("Opero sul Demo", Colore.VERDE, "Opero con la regola promossa dalla ricerca della settimana.")
-        m.modalita == "automatica" -> StatoBot("Palestra sul Demo", Colore.VERDE, "Opero sul Demo la strategia di base: ogni operazione è un esperimento per studiare il mercato dal vivo.")
+        m.modalita == "automatica" -> StatoBot("Palestra sul Demo", Colore.VERDE, "Opero sul Demo la strategia migliore trovata dalla ricerca: rottura dei massimi a 55 giorni, take profit 1:3, solo con il mercato USA in trend. Ogni operazione è un esperimento.")
         else -> StatoBot("Solo avvisi", Colore.GIALLO, "Ti mando gli avvisi su Telegram: gli ordini li metti tu.")
     }
 }

@@ -115,7 +115,7 @@ fun PaginaAltro(s: Stato) {
                 val r = s.ricerca
                 item {
                     Messaggio(if (r?.promossa != null) "✅ **Regola promossa**: ${r.promossa}." else "**Nessuna regola promossa.** Con i costi veri nessuna combinazione ha un vantaggio " +
-                              "affidabile anche sui mercati mai visti: per questo il bot è in Palestra, per studiare.\nRicerca del ${r?.data?.take(10) ?: "?"} · si ripete ogni domenica.")
+                              "affidabile anche sui mercati mai visti: per questo il bot è in Palestra e opera la migliore trovata (rottura 55 giorni, take profit 1:3, con trend USA), per studiare.\nRicerca del ${r?.data?.take(10) ?: "?"} · si ripete ogni domenica.")
                 }
                 item { Text("PF = profit factor: guadagni ÷ perdite. Sopra 1,2 su entrambi i gruppi la regola viene promossa.", style = Testo.piccolo, color = c.muto) }
                 items(r?.righe?.sortedByDescending { it.pfMaiVisti }?.take(20) ?: emptyList()) { x ->

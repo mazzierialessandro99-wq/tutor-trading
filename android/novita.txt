@@ -1,1 +1,3 @@
-Chat: legge la domanda intera (i perché li ragiona l'IA con i dati veri) e sa rispondere sulle operazioni chiuse.
+Il bot usa la strategia migliore trovata dalla ricerca: rottura dei massimi a 55 giorni, take profit 1:3, solo con il mercato USA in trend.
+Protezioni nuove: al massimo un'operazione per settore, e se le operazioni del bot insieme perdono più del 3% le chiude tutte.
+Il risultato delle operazioni chiuse ora è giusto anche quando se ne chiudono due sullo stesso titolo.

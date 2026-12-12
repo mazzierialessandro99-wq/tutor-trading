@@ -115,7 +115,7 @@ fun rispondi(testo: String, s: Stato): String {
         val r = s.ricerca
         return if (r?.promossa != null) "La ricerca ha promosso **${r.promossa}**: la uso."
                else "Ogni domenica provo decine di regole su 3 anni e 74 mercati, con i costi veri. Questa settimana **nessuna** ha guadagnato " +
-                    "anche sui mercati mai visti. In **palestra sul Demo** opero comunque la strategia di base, per raccogliere dati veri."
+                    "anche sui mercati mai visti. In **palestra sul Demo** opero comunque la migliore trovata (rottura dei massimi a 55 giorni, take profit 1:3, solo con il mercato USA in trend), per raccogliere dati veri."
     }
     val spieg = listOf(
         listOf("stop") to "Lo **stop loss** è il prezzo a cui l'operazione si chiude da sola in perdita. Si decide **prima** di entrare: un po' sotto il minimo recente (se è a 1,5-3,5 ATR) oppure a 2 ATR. Mai troppo stretto e **mai allontanarlo** dopo.",

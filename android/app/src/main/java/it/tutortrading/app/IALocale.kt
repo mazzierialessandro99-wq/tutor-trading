@@ -258,7 +258,7 @@ object IALocale {
 Non inventare nulla, non parlare d'altro, non promettere guadagni. Il conto è un Demo di Capital.com (soldi finti, per imparare).
 Come lavora il bot: compra solo con trend positivo (prezzo sopra la media di 200 giorni) e dopo una pausa (RSI tra 30 e 45 che risale),
 stop loss a 2 ATR, take profit al doppio della distanza dello stop, rischio 1% del conto (0,5% sulle cripto), mai vendite allo scoperto.
-Ogni domenica prova nuove regole sul passato; finché nessuna batte i costi, opera la strategia di base in "palestra" per raccogliere dati.
+Ogni domenica prova nuove regole sul passato; finché nessuna supera l'esame severo, in "palestra" opera la migliore trovata (rottura dei massimi a 55 giorni, take profit 1:3, solo con il mercato USA in trend) per raccogliere dati. Sulle operazioni del bot non alza lo stop: sul passato tagliava i vincenti.
 Il trend mensile compra a inizio mese i mercati saliti di più negli ultimi 6 mesi.
 
 DATI DEL BOT:
