@@ -96,10 +96,10 @@
    "colore": "ROSSO"
   },
   "^AEX": {
-   "colore": "VERDE"
+   "colore": "GIALLO"
   },
   "^IBEX": {
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "NG=F": {
    "colore": "GIALLO"
@@ -261,7 +261,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2026-12-17T10:37+01:00",
+ "ultimo_giro": "2026-12-17T11:07+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -352,7 +352,7 @@
   "2026-W48": 229,
   "2026-W49": 365,
   "2026-W50": 359,
-  "2026-W51": 181
+  "2026-W51": 182
  },
  "storia": [
   [
@@ -4893,11 +4893,11 @@
   ]
  ],
  "posizioni": [],
- "modalita": "automatica",
+ "modalita": "avvisi",
  "capitale_piano": 100000.0,
  "obiettivo": 200000.0,
  "tensione": false,
- "vix": 22.2,
+ "vix": 21.9,
  "eventi": {
   "SAP.DE": {
    "giorno": "2026-12-10",
@@ -6751,5 +6751,6 @@
   "147204266444120|2026-12-15T10:02:18.439|-1000.13",
   "147205822542023|2026-12-15T10:27:02.766|-1000.83",
   "147293399586606|2026-12-16T09:39:02.597|-1003.65"
- ]
+ ],
+ "avviso_collegamento": "2026-12-17"
 }
