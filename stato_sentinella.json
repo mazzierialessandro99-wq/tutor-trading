@@ -228,7 +228,7 @@
   },
   "SAP.DE": {
    "avvisato": "2026-12-10",
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "ASML.AS": {
    "colore": "ROSSO"
@@ -241,14 +241,14 @@
   },
   "TTE.PA": {
    "avvisato": "2026-12-01",
-   "colore": "GIALLO"
+   "colore": "VERDE"
   },
   "ALV.DE": {
    "colore": "GIALLO"
   },
   "ENI.MI": {
    "avvisato": "2026-11-28",
-   "colore": "VERDE"
+   "colore": "GIALLO"
   },
   "ENEL.MI": {
    "colore": "GIALLO"
@@ -263,7 +263,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2026-12-19T09:07+01:00",
+ "ultimo_giro": "2026-12-19T09:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -354,7 +354,7 @@
   "2026-W48": 229,
   "2026-W49": 365,
   "2026-W50": 359,
-  "2026-W51": 282
+  "2026-W51": 283
  },
  "storia": [
   [
@@ -5292,6 +5292,10 @@
   [
    "2026-12-19T09:07+01:00",
    93979.88
+  ],
+  [
+   "2026-12-19T09:37+01:00",
+   93982.09
   ]
  ],
  "posizioni": [],
@@ -5901,8 +5905,8 @@
    "livello": 6.6506,
    "stop": 4.28486,
    "tp": 11.36684,
-   "upl": -29.1,
-   "bid": 6.1678
+   "upl": -28.19,
+   "bid": 6.183
   },
   {
    "nome": "Enel",
@@ -6131,8 +6135,8 @@
    "livello": 9.18303,
    "stop": 6.16216,
    "tp": 15.22559,
-   "upl": -57.37,
-   "bid": 7.95906
+   "upl": -56.11,
+   "bid": 7.98595
   },
   {
    "nome": "Natural Gas",
