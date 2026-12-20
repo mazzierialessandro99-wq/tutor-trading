@@ -1,5 +1,5 @@
 {
- "data": "2026-12-13T23:13+01:00",
+ "data": "2026-12-20T13:51+01:00",
  "vincitrice": null,
  "regola": "PF >= 1.2 sui 20 mercati e PF >= 1.2 con risultato positivo sui mercati mai visti",
  "configurazioni": [
@@ -16,11 +16,11 @@
     "max_dd_pct": -15.7
    },
    "mai_visti": {
-    "operazioni": 332,
-    "win_rate": 39.8,
-    "profit_factor": 1.067,
-    "rendimento_pct": 14.32,
-    "max_dd_pct": -23.62
+    "operazioni": 333,
+    "win_rate": 39.9,
+    "profit_factor": 1.076,
+    "rendimento_pct": 16.34,
+    "max_dd_pct": -22.95
    },
    "promossa": false
   },
@@ -37,11 +37,11 @@
     "max_dd_pct": -15.22
    },
    "mai_visti": {
-    "operazioni": 308,
-    "win_rate": 39.0,
-    "profit_factor": 1.045,
-    "rendimento_pct": 9.0,
-    "max_dd_pct": -25.36
+    "operazioni": 307,
+    "win_rate": 39.4,
+    "profit_factor": 1.068,
+    "rendimento_pct": 13.28,
+    "max_dd_pct": -24.07
    },
    "promossa": false
   },
@@ -58,11 +58,11 @@
     "max_dd_pct": -15.55
    },
    "mai_visti": {
-    "operazioni": 256,
-    "win_rate": 36.7,
-    "profit_factor": 0.908,
-    "rendimento_pct": -15.99,
-    "max_dd_pct": -29.98
+    "operazioni": 255,
+    "win_rate": 37.3,
+    "profit_factor": 0.932,
+    "rendimento_pct": -11.7,
+    "max_dd_pct": -28.3
    },
    "promossa": false
   },
@@ -79,11 +79,11 @@
     "max_dd_pct": -32.24
    },
    "mai_visti": {
-    "operazioni": 193,
-    "win_rate": 35.8,
-    "profit_factor": 0.958,
-    "rendimento_pct": -5.49,
-    "max_dd_pct": -22.05
+    "operazioni": 192,
+    "win_rate": 35.4,
+    "profit_factor": 0.942,
+    "rendimento_pct": -7.55,
+    "max_dd_pct": -23.29
    },
    "promossa": false
   },
@@ -100,11 +100,11 @@
     "max_dd_pct": -32.24
    },
    "mai_visti": {
-    "operazioni": 190,
-    "win_rate": 36.3,
-    "profit_factor": 0.982,
-    "rendimento_pct": -2.27,
-    "max_dd_pct": -20.62
+    "operazioni": 188,
+    "win_rate": 36.2,
+    "profit_factor": 0.977,
+    "rendimento_pct": -2.95,
+    "max_dd_pct": -21.36
    },
    "promossa": false
   },
@@ -121,11 +121,11 @@
     "max_dd_pct": -20.56
    },
    "mai_visti": {
-    "operazioni": 380,
-    "win_rate": 31.6,
-    "profit_factor": 1.115,
-    "rendimento_pct": 22.05,
-    "max_dd_pct": -21.31
+    "operazioni": 379,
+    "win_rate": 31.9,
+    "profit_factor": 1.116,
+    "rendimento_pct": 22.44,
+    "max_dd_pct": -21.77
    },
    "promossa": false
   },
@@ -142,11 +142,11 @@
     "max_dd_pct": -19.48
    },
    "mai_visti": {
-    "operazioni": 352,
-    "win_rate": 30.7,
-    "profit_factor": 1.051,
-    "rendimento_pct": 9.37,
-    "max_dd_pct": -25.76
+    "operazioni": 350,
+    "win_rate": 31.1,
+    "profit_factor": 1.059,
+    "rendimento_pct": 10.88,
+    "max_dd_pct": -25.45
    },
    "promossa": false
   },
@@ -163,11 +163,11 @@
     "max_dd_pct": -16.77
    },
    "mai_visti": {
-    "operazioni": 294,
-    "win_rate": 27.9,
-    "profit_factor": 0.915,
-    "rendimento_pct": -13.45,
-    "max_dd_pct": -30.35
+    "operazioni": 292,
+    "win_rate": 28.4,
+    "profit_factor": 0.925,
+    "rendimento_pct": -11.94,
+    "max_dd_pct": -29.93
    },
    "promossa": false
   },
@@ -184,11 +184,11 @@
     "max_dd_pct": -21.78
    },
    "mai_visti": {
-    "operazioni": 214,
-    "win_rate": 28.5,
-    "profit_factor": 0.972,
-    "rendimento_pct": -3.24,
-    "max_dd_pct": -26.68
+    "operazioni": 210,
+    "win_rate": 28.6,
+    "profit_factor": 0.976,
+    "rendimento_pct": -2.68,
+    "max_dd_pct": -25.48
    },
    "promossa": false
   },
@@ -205,11 +205,11 @@
     "max_dd_pct": -21.78
    },
    "mai_visti": {
-    "operazioni": 214,
-    "win_rate": 28.5,
-    "profit_factor": 0.972,
-    "rendimento_pct": -3.24,
-    "max_dd_pct": -26.68
+    "operazioni": 210,
+    "win_rate": 28.6,
+    "profit_factor": 0.976,
+    "rendimento_pct": -2.68,
+    "max_dd_pct": -25.48
    },
    "promossa": false
   },
@@ -219,18 +219,18 @@
    "pareggio": false,
    "filtro": "sempre",
    "base": {
-    "operazioni": 283,
-    "win_rate": 44.5,
-    "profit_factor": 1.163,
-    "rendimento_pct": 28.13,
-    "max_dd_pct": -18.64
+    "operazioni": 281,
+    "win_rate": 44.1,
+    "profit_factor": 1.143,
+    "rendimento_pct": 24.68,
+    "max_dd_pct": -19.06
    },
    "mai_visti": {
-    "operazioni": 494,
-    "win_rate": 41.1,
-    "profit_factor": 1.075,
-    "rendimento_pct": 23.58,
-    "max_dd_pct": -20.51
+    "operazioni": 491,
+    "win_rate": 39.9,
+    "profit_factor": 1.019,
+    "rendimento_pct": 6.23,
+    "max_dd_pct": -22.35
    },
    "promossa": false
   },
@@ -240,18 +240,18 @@
    "pareggio": false,
    "filtro": "trend",
    "base": {
-    "operazioni": 278,
-    "win_rate": 42.8,
-    "profit_factor": 1.102,
-    "rendimento_pct": 17.9,
-    "max_dd_pct": -21.38
-   },
-   "mai_visti": {
-    "operazioni": 488,
+    "operazioni": 276,
     "win_rate": 42.4,
-    "profit_factor": 1.156,
-    "rendimento_pct": 47.12,
-    "max_dd_pct": -22.07
+    "profit_factor": 1.082,
+    "rendimento_pct": 14.45,
+    "max_dd_pct": -21.88
+   },
+   "mai_visti": {
+    "operazioni": 482,
+    "win_rate": 41.5,
+    "profit_factor": 1.109,
+    "rendimento_pct": 32.94,
+    "max_dd_pct": -24.05
    },
    "promossa": false
   },
@@ -261,144 +261,144 @@
    "pareggio": false,
    "filtro": "trend+calmo",
    "base": {
-    "operazioni": 270,
-    "win_rate": 41.1,
-    "profit_factor": 1.044,
-    "rendimento_pct": 7.77,
-    "max_dd_pct": -22.66
-   },
-   "mai_visti": {
-    "operazioni": 449,
-    "win_rate": 40.5,
-    "profit_factor": 1.039,
-    "rendimento_pct": 11.51,
-    "max_dd_pct": -30.55
-   },
-   "promossa": false
-  },
-  {
-   "strategia": "rottura",
-   "rr": 2.0,
-   "pareggio": false,
-   "filtro": "fiducia",
-   "base": {
-    "operazioni": 137,
-    "win_rate": 35.0,
-    "profit_factor": 0.763,
-    "rendimento_pct": -24.09,
-    "max_dd_pct": -39.75
-   },
-   "mai_visti": {
-    "operazioni": 319,
-    "win_rate": 37.9,
-    "profit_factor": 0.935,
-    "rendimento_pct": -14.11,
-    "max_dd_pct": -34.32
-   },
-   "promossa": false
-  },
-  {
-   "strategia": "rottura",
-   "rr": 2.0,
-   "pareggio": false,
-   "filtro": "trend+fiducia",
-   "base": {
-    "operazioni": 137,
-    "win_rate": 35.0,
-    "profit_factor": 0.763,
-    "rendimento_pct": -24.09,
-    "max_dd_pct": -39.75
-   },
-   "mai_visti": {
-    "operazioni": 314,
-    "win_rate": 38.5,
-    "profit_factor": 0.96,
-    "rendimento_pct": -8.44,
-    "max_dd_pct": -29.89
-   },
-   "promossa": false
-  },
-  {
-   "strategia": "rottura",
-   "rr": 2.0,
-   "pareggio": true,
-   "filtro": "sempre",
-   "base": {
-    "operazioni": 297,
-    "win_rate": 33.7,
-    "profit_factor": 1.076,
-    "rendimento_pct": 11.86,
-    "max_dd_pct": -20.35
-   },
-   "mai_visti": {
-    "operazioni": 568,
-    "win_rate": 33.1,
-    "profit_factor": 1.075,
-    "rendimento_pct": 23.08,
-    "max_dd_pct": -16.77
-   },
-   "promossa": false
-  },
-  {
-   "strategia": "rottura",
-   "rr": 2.0,
-   "pareggio": true,
-   "filtro": "trend",
-   "base": {
-    "operazioni": 290,
-    "win_rate": 32.4,
+    "operazioni": 268,
+    "win_rate": 40.7,
     "profit_factor": 1.025,
-    "rendimento_pct": 3.95,
-    "max_dd_pct": -21.57
+    "rendimento_pct": 4.32,
+    "max_dd_pct": -23.23
    },
    "mai_visti": {
-    "operazioni": 565,
-    "win_rate": 33.6,
-    "profit_factor": 1.105,
-    "rendimento_pct": 31.62,
-    "max_dd_pct": -16.82
+    "operazioni": 437,
+    "win_rate": 40.7,
+    "profit_factor": 1.047,
+    "rendimento_pct": 13.41,
+    "max_dd_pct": -32.47
    },
    "promossa": false
   },
   {
    "strategia": "rottura",
    "rr": 2.0,
-   "pareggio": true,
-   "filtro": "trend+calmo",
-   "base": {
-    "operazioni": 285,
-    "win_rate": 32.3,
-    "profit_factor": 0.971,
-    "rendimento_pct": -4.72,
-    "max_dd_pct": -27.29
-   },
-   "mai_visti": {
-    "operazioni": 512,
-    "win_rate": 33.0,
-    "profit_factor": 1.064,
-    "rendimento_pct": 17.6,
-    "max_dd_pct": -21.65
-   },
-   "promossa": false
-  },
-  {
-   "strategia": "rottura",
-   "rr": 2.0,
-   "pareggio": true,
+   "pareggio": false,
    "filtro": "fiducia",
    "base": {
-    "operazioni": 126,
-    "win_rate": 27.0,
-    "profit_factor": 0.857,
-    "rendimento_pct": -9.35,
-    "max_dd_pct": -23.43
+    "operazioni": 137,
+    "win_rate": 35.0,
+    "profit_factor": 0.763,
+    "rendimento_pct": -24.09,
+    "max_dd_pct": -39.75
    },
    "mai_visti": {
     "operazioni": 327,
-    "win_rate": 30.9,
-    "profit_factor": 0.938,
-    "rendimento_pct": -11.19,
-    "max_dd_pct": -23.55
+    "win_rate": 36.7,
+    "profit_factor": 0.89,
+    "rendimento_pct": -25.11,
+    "max_dd_pct": -36.77
+   },
+   "promossa": false
+  },
+  {
+   "strategia": "rottura",
+   "rr": 2.0,
+   "pareggio": false,
+   "filtro": "trend+fiducia",
+   "base": {
+    "operazioni": 137,
+    "win_rate": 35.0,
+    "profit_factor": 0.763,
+    "rendimento_pct": -24.09,
+    "max_dd_pct": -39.75
+   },
+   "mai_visti": {
+    "operazioni": 322,
+    "win_rate": 37.3,
+    "profit_factor": 0.913,
+    "rendimento_pct": -19.44,
+    "max_dd_pct": -31.98
+   },
+   "promossa": false
+  },
+  {
+   "strategia": "rottura",
+   "rr": 2.0,
+   "pareggio": true,
+   "filtro": "sempre",
+   "base": {
+    "operazioni": 295,
+    "win_rate": 33.2,
+    "profit_factor": 1.054,
+    "rendimento_pct": 8.41,
+    "max_dd_pct": -20.86
+   },
+   "mai_visti": {
+    "operazioni": 563,
+    "win_rate": 32.0,
+    "profit_factor": 1.005,
+    "rendimento_pct": 1.6,
+    "max_dd_pct": -21.69
+   },
+   "promossa": false
+  },
+  {
+   "strategia": "rottura",
+   "rr": 2.0,
+   "pareggio": true,
+   "filtro": "trend",
+   "base": {
+    "operazioni": 288,
+    "win_rate": 31.9,
+    "profit_factor": 1.003,
+    "rendimento_pct": 0.5,
+    "max_dd_pct": -22.14
+   },
+   "mai_visti": {
+    "operazioni": 555,
+    "win_rate": 32.8,
+    "profit_factor": 1.048,
+    "rendimento_pct": 14.56,
+    "max_dd_pct": -17.51
+   },
+   "promossa": false
+  },
+  {
+   "strategia": "rottura",
+   "rr": 2.0,
+   "pareggio": true,
+   "filtro": "trend+calmo",
+   "base": {
+    "operazioni": 283,
+    "win_rate": 31.8,
+    "profit_factor": 0.949,
+    "rendimento_pct": -8.17,
+    "max_dd_pct": -28.02
+   },
+   "mai_visti": {
+    "operazioni": 501,
+    "win_rate": 32.3,
+    "profit_factor": 1.013,
+    "rendimento_pct": 3.47,
+    "max_dd_pct": -23.77
+   },
+   "promossa": false
+  },
+  {
+   "strategia": "rottura",
+   "rr": 2.0,
+   "pareggio": true,
+   "filtro": "fiducia",
+   "base": {
+    "operazioni": 126,
+    "win_rate": 27.0,
+    "profit_factor": 0.857,
+    "rendimento_pct": -9.35,
+    "max_dd_pct": -23.43
+   },
+   "mai_visti": {
+    "operazioni": 335,
+    "win_rate": 30.1,
+    "profit_factor": 0.893,
+    "rendimento_pct": -20.55,
+    "max_dd_pct": -29.7
    },
    "promossa": false
   },
@@ -415,11 +415,11 @@
     "max_dd_pct": -23.43
    },
    "mai_visti": {
-    "operazioni": 322,
-    "win_rate": 31.4,
-    "profit_factor": 0.969,
-    "rendimento_pct": -5.51,
-    "max_dd_pct": -23.55
+    "operazioni": 330,
+    "win_rate": 30.6,
+    "profit_factor": 0.92,
+    "rendimento_pct": -14.87,
+    "max_dd_pct": -29.55
    },
    "promossa": false
   },
@@ -429,18 +429,18 @@
    "pareggio": false,
    "filtro": "sempre",
    "base": {
-    "operazioni": 231,
-    "win_rate": 39.0,
-    "profit_factor": 1.309,
-    "rendimento_pct": 48.14,
-    "max_dd_pct": -14.16
+    "operazioni": 230,
+    "win_rate": 38.3,
+    "profit_factor": 1.279,
+    "rendimento_pct": 43.61,
+    "max_dd_pct": -14.54
    },
    "mai_visti": {
-    "operazioni": 376,
-    "win_rate": 33.5,
-    "profit_factor": 1.062,
-    "rendimento_pct": 17.21,
-    "max_dd_pct": -24.87
+    "operazioni": 382,
+    "win_rate": 33.8,
+    "profit_factor": 1.043,
+    "rendimento_pct": 12.06,
+    "max_dd_pct": -18.13
    },
    "promossa": false
   },
@@ -450,18 +450,18 @@
    "pareggio": false,
    "filtro": "trend",
    "base": {
-    "operazioni": 225,
-    "win_rate": 39.6,
-    "profit_factor": 1.335,
-    "rendimento_pct": 50.6,
-    "max_dd_pct": -13.96
+    "operazioni": 224,
+    "win_rate": 38.8,
+    "profit_factor": 1.304,
+    "rendimento_pct": 46.07,
+    "max_dd_pct": -14.33
    },
    "mai_visti": {
-    "operazioni": 371,
-    "win_rate": 34.2,
-    "profit_factor": 1.108,
-    "rendimento_pct": 29.08,
-    "max_dd_pct": -24.33
+    "operazioni": 373,
+    "win_rate": 34.9,
+    "profit_factor": 1.105,
+    "rendimento_pct": 28.26,
+    "max_dd_pct": -15.09
    },
    "promossa": false
   },
@@ -471,18 +471,18 @@
    "pareggio": false,
    "filtro": "trend+calmo",
    "base": {
-    "operazioni": 217,
-    "win_rate": 38.2,
-    "profit_factor": 1.327,
-    "rendimento_pct": 48.57,
-    "max_dd_pct": -14.55
+    "operazioni": 216,
+    "win_rate": 37.5,
+    "profit_factor": 1.295,
+    "rendimento_pct": 44.04,
+    "max_dd_pct": -15.04
    },
    "mai_visti": {
-    "operazioni": 329,
-    "win_rate": 34.3,
-    "profit_factor": 1.137,
-    "rendimento_pct": 32.86,
-    "max_dd_pct": -23.92
+    "operazioni": 343,
+    "win_rate": 32.1,
+    "profit_factor": 1.02,
+    "rendimento_pct": 5.25,
+    "max_dd_pct": -30.41
    },
    "promossa": false
   },
@@ -499,11 +499,11 @@
     "max_dd_pct": -25.55
    },
    "mai_visti": {
-    "operazioni": 271,
-    "win_rate": 36.5,
-    "profit_factor": 1.208,
-    "rendimento_pct": 38.85,
-    "max_dd_pct": -12.15
+    "operazioni": 254,
+    "win_rate": 36.6,
+    "profit_factor": 1.189,
+    "rendimento_pct": 33.48,
+    "max_dd_pct": -10.36
    },
    "promossa": false
   },
@@ -520,11 +520,11 @@
     "max_dd_pct": -25.0
    },
    "mai_visti": {
-    "operazioni": 266,
-    "win_rate": 37.2,
-    "profit_factor": 1.248,
-    "rendimento_pct": 44.87,
-    "max_dd_pct": -12.15
+    "operazioni": 249,
+    "win_rate": 37.3,
+    "profit_factor": 1.231,
+    "rendimento_pct": 39.49,
+    "max_dd_pct": -10.36
    },
    "promossa": false
   },
@@ -534,18 +534,18 @@
    "pareggio": true,
    "filtro": "sempre",
    "base": {
-    "operazioni": 249,
-    "win_rate": 28.5,
-    "profit_factor": 1.204,
-    "rendimento_pct": 28.02,
-    "max_dd_pct": -15.03
+    "operazioni": 248,
+    "win_rate": 27.8,
+    "profit_factor": 1.17,
+    "rendimento_pct": 23.49,
+    "max_dd_pct": -15.5
    },
    "mai_visti": {
-    "operazioni": 450,
-    "win_rate": 23.3,
-    "profit_factor": 0.998,
-    "rendimento_pct": -0.62,
-    "max_dd_pct": -23.74
+    "operazioni": 451,
+    "win_rate": 22.8,
+    "profit_factor": 0.956,
+    "rendimento_pct": -11.65,
+    "max_dd_pct": -28.42
    },
    "promossa": false
   },
@@ -555,18 +555,18 @@
    "pareggio": true,
    "filtro": "trend",
    "base": {
-    "operazioni": 244,
-    "win_rate": 27.5,
-    "profit_factor": 1.184,
-    "rendimento_pct": 25.46,
-    "max_dd_pct": -15.29
+    "operazioni": 243,
+    "win_rate": 26.7,
+    "profit_factor": 1.151,
+    "rendimento_pct": 20.93,
+    "max_dd_pct": -15.78
    },
    "mai_visti": {
-    "operazioni": 446,
-    "win_rate": 23.3,
-    "profit_factor": 1.017,
-    "rendimento_pct": 4.47,
-    "max_dd_pct": -22.97
+    "operazioni": 443,
+    "win_rate": 23.0,
+    "profit_factor": 0.987,
+    "rendimento_pct": -3.29,
+    "max_dd_pct": -24.12
    },
    "promossa": false
   },
@@ -576,18 +576,18 @@
    "pareggio": true,
    "filtro": "trend+calmo",
    "base": {
-    "operazioni": 235,
-    "win_rate": 27.7,
-    "profit_factor": 1.164,
-    "rendimento_pct": 22.46,
-    "max_dd_pct": -14.5
+    "operazioni": 234,
+    "win_rate": 26.9,
+    "profit_factor": 1.13,
+    "rendimento_pct": 17.93,
+    "max_dd_pct": -14.98
    },
    "mai_visti": {
-    "operazioni": 400,
-    "win_rate": 23.5,
-    "profit_factor": 1.055,
-    "rendimento_pct": 12.54,
-    "max_dd_pct": -22.88
+    "operazioni": 396,
+    "win_rate": 22.7,
+    "profit_factor": 0.987,
+    "rendimento_pct": -3.06,
+    "max_dd_pct": -24.44
    },
    "promossa": false
   },
@@ -604,11 +604,11 @@
     "max_dd_pct": -14.61
    },
    "mai_visti": {
-    "operazioni": 310,
-    "win_rate": 26.8,
-    "profit_factor": 1.149,
-    "rendimento_pct": 26.75,
-    "max_dd_pct": -14.28
+    "operazioni": 302,
+    "win_rate": 27.5,
+    "profit_factor": 1.203,
+    "rendimento_pct": 35.27,
+    "max_dd_pct": -10.64
    },
    "promossa": false
   },
@@ -625,11 +625,11 @@
     "max_dd_pct": -11.37
    },
    "mai_visti": {
-    "operazioni": 305,
-    "win_rate": 27.2,
-    "profit_factor": 1.181,
-    "rendimento_pct": 31.51,
-    "max_dd_pct": -13.35
+    "operazioni": 297,
+    "win_rate": 27.9,
+    "profit_factor": 1.237,
+    "rendimento_pct": 40.04,
+    "max_dd_pct": -10.64
    },
    "promossa": false
   },
@@ -649,8 +649,8 @@
     "operazioni": 182,
     "win_rate": 30.8,
     "profit_factor": 0.624,
-    "rendimento_pct": -45.9,
-    "max_dd_pct": -49.7
+    "rendimento_pct": -45.88,
+    "max_dd_pct": -49.69
    },
    "promossa": false
   },
@@ -691,8 +691,8 @@
     "operazioni": 202,
     "win_rate": 24.8,
     "profit_factor": 0.594,
-    "rendimento_pct": -45.23,
-    "max_dd_pct": -48.94
+    "rendimento_pct": -45.22,
+    "max_dd_pct": -48.93
    },
    "promossa": false
   },
@@ -723,18 +723,18 @@
    "pareggio": false,
    "filtro": "sempre",
    "base": {
-    "operazioni": 117,
-    "win_rate": 31.6,
-    "profit_factor": 0.652,
-    "rendimento_pct": -29.68,
-    "max_dd_pct": -36.74
+    "operazioni": 118,
+    "win_rate": 33.9,
+    "profit_factor": 0.734,
+    "rendimento_pct": -22.13,
+    "max_dd_pct": -35.71
    },
    "mai_visti": {
-    "operazioni": 301,
-    "win_rate": 33.6,
-    "profit_factor": 0.666,
-    "rendimento_pct": -69.72,
-    "max_dd_pct": -79.86
+    "operazioni": 302,
+    "win_rate": 33.4,
+    "profit_factor": 0.662,
+    "rendimento_pct": -70.8,
+    "max_dd_pct": -76.34
    },
    "promossa": false
   },
@@ -744,18 +744,18 @@
    "pareggio": false,
    "filtro": "trend",
    "base": {
-    "operazioni": 47,
-    "win_rate": 21.3,
-    "profit_factor": 0.439,
-    "rendimento_pct": -23.01,
-    "max_dd_pct": -28.76
+    "operazioni": 49,
+    "win_rate": 24.5,
+    "profit_factor": 0.527,
+    "rendimento_pct": -19.42,
+    "max_dd_pct": -27.79
    },
    "mai_visti": {
-    "operazioni": 56,
-    "win_rate": 28.6,
-    "profit_factor": 0.588,
-    "rendimento_pct": -16.99,
-    "max_dd_pct": -25.95
+    "operazioni": 61,
+    "win_rate": 31.1,
+    "profit_factor": 0.701,
+    "rendimento_pct": -12.71,
+    "max_dd_pct": -22.94
    },
    "promossa": false
   },
@@ -786,18 +786,18 @@
    "pareggio": false,
    "filtro": "fiducia",
    "base": {
-    "operazioni": 27,
-    "win_rate": 14.8,
-    "profit_factor": 0.284,
-    "rendimento_pct": -17.15,
-    "max_dd_pct": -17.15
+    "operazioni": 29,
+    "win_rate": 24.1,
+    "profit_factor": 0.535,
+    "rendimento_pct": -10.62,
+    "max_dd_pct": -15.0
    },
    "mai_visti": {
-    "operazioni": 81,
-    "win_rate": 28.4,
-    "profit_factor": 0.404,
-    "rendimento_pct": -36.21,
-    "max_dd_pct": -41.09
+    "operazioni": 86,
+    "win_rate": 27.9,
+    "profit_factor": 0.426,
+    "rendimento_pct": -36.8,
+    "max_dd_pct": -40.38
    },
    "promossa": false
   },
@@ -807,18 +807,18 @@
    "pareggio": false,
    "filtro": "trend+fiducia",
    "base": {
-    "operazioni": 25,
-    "win_rate": 8.0,
-    "profit_factor": 0.121,
-    "rendimento_pct": -21.06,
-    "max_dd_pct": -21.06
+    "operazioni": 27,
+    "win_rate": 14.8,
+    "profit_factor": 0.271,
+    "rendimento_pct": -17.46,
+    "max_dd_pct": -20.0
    },
    "mai_visti": {
-    "operazioni": 33,
-    "win_rate": 18.2,
-    "profit_factor": 0.23,
-    "rendimento_pct": -20.32,
-    "max_dd_pct": -22.52
+    "operazioni": 38,
+    "win_rate": 23.7,
+    "profit_factor": 0.425,
+    "rendimento_pct": -15.79,
+    "max_dd_pct": -18.99
    },
    "promossa": false
   },
@@ -828,18 +828,18 @@
    "pareggio": true,
    "filtro": "sempre",
    "base": {
-    "operazioni": 121,
-    "win_rate": 20.7,
-    "profit_factor": 0.567,
-    "rendimento_pct": -31.6,
-    "max_dd_pct": -34.5
+    "operazioni": 123,
+    "win_rate": 22.0,
+    "profit_factor": 0.618,
+    "rendimento_pct": -27.93,
+    "max_dd_pct": -33.47
    },
    "mai_visti": {
     "operazioni": 341,
     "win_rate": 23.8,
-    "profit_factor": 0.561,
-    "rendimento_pct": -88.47,
-    "max_dd_pct": -97.63
+    "profit_factor": 0.573,
+    "rendimento_pct": -84.73,
+    "max_dd_pct": -93.47
    },
    "promossa": false
   },
@@ -849,17 +849,17 @@
    "pareggio": true,
    "filtro": "trend",
    "base": {
-    "operazioni": 49,
-    "win_rate": 18.4,
-    "profit_factor": 0.615,
-    "rendimento_pct": -10.69,
+    "operazioni": 51,
+    "win_rate": 19.6,
+    "profit_factor": 0.657,
+    "rendimento_pct": -9.89,
     "max_dd_pct": -17.37
    },
    "mai_visti": {
-    "operazioni": 61,
-    "win_rate": 26.2,
-    "profit_factor": 0.678,
-    "rendimento_pct": -10.68,
+    "operazioni": 65,
+    "win_rate": 24.6,
+    "profit_factor": 0.656,
+    "rendimento_pct": -12.3,
     "max_dd_pct": -18.7
    },
    "promossa": false
@@ -891,17 +891,17 @@
    "pareggio": true,
    "filtro": "fiducia",
    "base": {
-    "operazioni": 16,
-    "win_rate": 18.8,
-    "profit_factor": 0.55,
-    "rendimento_pct": -4.8,
+    "operazioni": 18,
+    "win_rate": 27.8,
+    "profit_factor": 0.896,
+    "rendimento_pct": -1.11,
     "max_dd_pct": -7.48
    },
    "mai_visti": {
     "operazioni": 86,
-    "win_rate": 15.1,
-    "profit_factor": 0.307,
-    "rendimento_pct": -39.86,
+    "win_rate": 16.3,
+    "profit_factor": 0.341,
+    "rendimento_pct": -37.91,
     "max_dd_pct": -45.45
    },
    "promossa": false
@@ -912,17 +912,17 @@
    "pareggio": true,
    "filtro": "trend+fiducia",
    "base": {
-    "operazioni": 15,
-    "win_rate": 6.7,
-    "profit_factor": 0.2,
-    "rendimento_pct": -7.83,
+    "operazioni": 16,
+    "win_rate": 12.5,
+    "profit_factor": 0.389,
+    "rendimento_pct": -5.98,
     "max_dd_pct": -8.68
    },
    "mai_visti": {
     "operazioni": 33,
     "win_rate": 18.2,
-    "profit_factor": 0.285,
-    "rendimento_pct": -15.23,
+    "profit_factor": 0.33,
+    "rendimento_pct": -14.27,
     "max_dd_pct": -17.95
    },
    "promossa": false
@@ -934,17 +934,17 @@
    "filtro": "sempre",
    "base": {
     "operazioni": 99,
-    "win_rate": 22.2,
-    "profit_factor": 0.485,
-    "rendimento_pct": -41.73,
-    "max_dd_pct": -47.82
+    "win_rate": 23.2,
+    "profit_factor": 0.529,
+    "rendimento_pct": -37.65,
+    "max_dd_pct": -46.79
    },
    "mai_visti": {
     "operazioni": 251,
     "win_rate": 29.1,
-    "profit_factor": 0.656,
-    "rendimento_pct": -62.29,
-    "max_dd_pct": -76.27
+    "profit_factor": 0.655,
+    "rendimento_pct": -62.38,
+    "max_dd_pct": -72.75
    },
    "promossa": false
   },
@@ -954,18 +954,18 @@
    "pareggio": false,
    "filtro": "trend",
    "base": {
-    "operazioni": 40,
-    "win_rate": 10.0,
-    "profit_factor": 0.242,
-    "rendimento_pct": -30.97,
-    "max_dd_pct": -34.19
+    "operazioni": 41,
+    "win_rate": 9.8,
+    "profit_factor": 0.236,
+    "rendimento_pct": -32.01,
+    "max_dd_pct": -34.85
    },
    "mai_visti": {
-    "operazioni": 49,
-    "win_rate": 18.4,
-    "profit_factor": 0.507,
-    "rendimento_pct": -20.04,
-    "max_dd_pct": -26.69
+    "operazioni": 54,
+    "win_rate": 16.7,
+    "profit_factor": 0.455,
+    "rendimento_pct": -24.64,
+    "max_dd_pct": -29.84
    },
    "promossa": false
   },
@@ -996,18 +996,18 @@
    "pareggio": false,
    "filtro": "fiducia",
    "base": {
-    "operazioni": 11,
+    "operazioni": 12,
     "win_rate": 0.0,
     "profit_factor": 0.0,
-    "rendimento_pct": -11.49,
-    "max_dd_pct": -11.49
+    "rendimento_pct": -12.53,
+    "max_dd_pct": -12.53
    },
    "mai_visti": {
-    "operazioni": 66,
-    "win_rate": 6.1,
-    "profit_factor": 0.045,
-    "rendimento_pct": -59.13,
-    "max_dd_pct": -59.13
+    "operazioni": 71,
+    "win_rate": 5.6,
+    "profit_factor": 0.042,
+    "rendimento_pct": -63.74,
+    "max_dd_pct": -63.74
    },
    "promossa": false
   },
@@ -1017,18 +1017,18 @@
    "pareggio": false,
    "filtro": "trend+fiducia",
    "base": {
-    "operazioni": 11,
+    "operazioni": 12,
     "win_rate": 0.0,
     "profit_factor": 0.0,
-    "rendimento_pct": -11.49,
-    "max_dd_pct": -11.49
+    "rendimento_pct": -12.53,
+    "max_dd_pct": -12.53
    },
    "mai_visti": {
-    "operazioni": 30,
-    "win_rate": 6.7,
-    "profit_factor": 0.013,
-    "rendimento_pct": -26.66,
-    "max_dd_pct": -26.66
+    "operazioni": 35,
+    "win_rate": 5.7,
+    "profit_factor": 0.011,
+    "rendimento_pct": -31.26,
+    "max_dd_pct": -31.26
    },
    "promossa": false
   },
@@ -1038,18 +1038,18 @@
    "pareggio": true,
    "filtro": "sempre",
    "base": {
-    "operazioni": 105,
-    "win_rate": 12.4,
-    "profit_factor": 0.418,
-    "rendimento_pct": -38.51,
-    "max_dd_pct": -40.12
+    "operazioni": 104,
+    "win_rate": 13.5,
+    "profit_factor": 0.478,
+    "rendimento_pct": -33.37,
+    "max_dd_pct": -39.1
    },
    "mai_visti": {
-    "operazioni": 294,
-    "win_rate": 17.7,
-    "profit_factor": 0.541,
-    "rendimento_pct": -81.25,
-    "max_dd_pct": -94.98
+    "operazioni": 295,
+    "win_rate": 17.6,
+    "profit_factor": 0.546,
+    "rendimento_pct": -79.47,
+    "max_dd_pct": -90.83
    },
    "promossa": false
   },
@@ -1059,18 +1059,18 @@
    "pareggio": true,
    "filtro": "trend",
    "base": {
-    "operazioni": 42,
-    "win_rate": 7.1,
-    "profit_factor": 0.322,
-    "rendimento_pct": -17.77,
-    "max_dd_pct": -20.87
+    "operazioni": 43,
+    "win_rate": 7.0,
+    "profit_factor": 0.309,
+    "rendimento_pct": -18.82,
+    "max_dd_pct": -21.87
    },
    "mai_visti": {
-    "operazioni": 57,
-    "win_rate": 17.5,
-    "profit_factor": 0.664,
-    "rendimento_pct": -11.91,
-    "max_dd_pct": -20.44
+    "operazioni": 60,
+    "win_rate": 16.7,
+    "profit_factor": 0.644,
+    "rendimento_pct": -13.0,
+    "max_dd_pct": -20.31
    },
    "promossa": false
   },
@@ -1108,11 +1108,11 @@
     "max_dd_pct": -8.76
    },
    "mai_visti": {
-    "operazioni": 70,
-    "win_rate": 5.7,
-    "profit_factor": 0.1,
-    "rendimento_pct": -43.06,
-    "max_dd_pct": -43.06
+    "operazioni": 74,
+    "win_rate": 5.4,
+    "profit_factor": 0.095,
+    "rendimento_pct": -45.93,
+    "max_dd_pct": -45.93
    },
    "promossa": false
   },
@@ -1129,11 +1129,11 @@
     "max_dd_pct": -8.76
    },
    "mai_visti": {
-    "operazioni": 32,
-    "win_rate": 6.2,
+    "operazioni": 35,
+    "win_rate": 5.7,
     "profit_factor": 0.014,
-    "rendimento_pct": -24.71,
-    "max_dd_pct": -24.71
+    "rendimento_pct": -25.61,
+    "max_dd_pct": -25.61
    },
    "promossa": false
   }
