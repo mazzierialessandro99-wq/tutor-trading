@@ -102,7 +102,7 @@
    "colore": "GIALLO"
   },
   "NG=F": {
-   "colore": "ROSSO"
+   "colore": "GIALLO"
   },
   "HG=F": {
    "colore": "ROSSO"
@@ -126,8 +126,8 @@
   },
   "V": {
    "colore": "GIALLO",
-   "segnale_giorno": "2026-12-23",
-   "avvisato": "2026-12-23"
+   "segnale_giorno": "2026-12-24",
+   "avvisato": "2026-12-24"
   },
   "MA": {
    "colore": "GIALLO"
@@ -153,7 +153,7 @@
    "colore": "GIALLO"
   },
   "LLY": {
-   "colore": "VERDE"
+   "colore": "GIALLO"
   },
   "ABBV": {
    "colore": "GIALLO"
@@ -273,7 +273,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2026-12-24T15:07+01:00",
+ "ultimo_giro": "2026-12-24T15:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -386,7 +386,7 @@
   "2026-W49": 365,
   "2026-W50": 359,
   "2026-W51": 366,
-  "2026-W52": 191
+  "2026-W52": 192
  },
  "storia": [
   [
@@ -6424,6 +6424,10 @@
   [
    "2026-12-24T15:07+01:00",
    94647.35
+  ],
+  [
+   "2026-12-24T15:37+01:00",
+   94687.26
   ]
  ],
  "posizioni": [
@@ -6505,7 +6509,7 @@
    "conti": "2027-03-18"
   },
   "V": {
-   "giorno": "2026-12-23",
+   "giorno": "2026-12-24",
    "conti": "2027-01-26"
   }
  },
@@ -6936,6 +6940,13 @@
    "decisione": "Segnale, non apro",
    "motivo": "nel settore banche e finanza c'è già Unicredit: si muovono insieme, una seconda raddoppierebbe il rischio sulla stessa notizia",
    "icona": "⏸️"
+  },
+  {
+   "ora": "2026-12-24T15:37+01:00",
+   "mercato": "Visa",
+   "decisione": "Segnale, non apro",
+   "motivo": "nel settore banche e finanza c'è già Unicredit: si muovono insieme, una seconda raddoppierebbe il rischio sulla stessa notizia",
+   "icona": "⏸️"
   }
  ],
  "trend": {
@@ -7086,8 +7097,8 @@
    "livello": 98.06,
    "stop": 88.16,
    "tp": 117.85,
-   "upl": -66.06,
-   "bid": 93.47
+   "upl": -64.29,
+   "bid": 93.59
   },
   {
    "nome": "McDonald's",
@@ -7096,8 +7107,8 @@
    "livello": 284.15,
    "stop": 243.99,
    "tp": 364.46,
-   "upl": 1.46,
-   "bid": 284.56
+   "upl": 2.73,
+   "bid": 284.92
   },
   {
    "nome": "Enel",
@@ -7116,8 +7127,8 @@
    "livello": 131.99,
    "stop": 114.88,
    "tp": 166.33,
-   "upl": -70.81,
-   "bid": 123.38
+   "upl": -70.27,
+   "bid": 123.44
   },
   {
    "nome": "Avalanche/USD",
@@ -7126,8 +7137,8 @@
    "livello": 6.6506,
    "stop": 4.28486,
    "tp": 11.36684,
-   "upl": -42.98,
-   "bid": 5.9354
+   "upl": -43.03,
+   "bid": 5.9341
   },
   {
    "nome": "Eni",
@@ -7146,8 +7157,8 @@
    "livello": 159.15,
    "stop": 134.38,
    "tp": 208.69,
-   "upl": -3.65,
-   "bid": 158.51
+   "upl": 2.16,
+   "bid": 159.53
   },
   {
    "nome": "TotalEnergies SE",
@@ -7166,7 +7177,7 @@
    "livello": 174.65,
    "stop": 153.56,
    "tp": 216.83,
-   "upl": 2.77,
+   "upl": 2.76,
    "bid": 175.06
   },
   {
@@ -7186,8 +7197,8 @@
    "livello": 634.95,
    "stop": 457.08,
    "tp": 990.68,
-   "upl": 75.18,
-   "bid": 730.72
+   "upl": 80.84,
+   "bid": 738.0
   },
   {
    "nome": "Allianz",
@@ -7206,8 +7217,8 @@
    "livello": 364.68,
    "stop": 301.79,
    "tp": 490.46,
-   "upl": -75.56,
-   "bid": 331.27
+   "upl": -75.71,
+   "bid": 331.18
   },
   {
    "nome": "Unicredit",
@@ -7236,8 +7247,8 @@
    "livello": 28.53,
    "stop": 25.08,
    "tp": 35.43,
-   "upl": -85.12,
-   "bid": 26.46
+   "upl": -83.42,
+   "bid": 26.5
   },
   {
    "nome": "Eli Lilly & Co",
@@ -7246,8 +7257,8 @@
    "livello": 1400.42,
    "stop": 1162.04,
    "tp": 1877.18,
-   "upl": -40.11,
-   "bid": 1332.29
+   "upl": -35.79,
+   "bid": 1339.59
   },
   {
    "nome": "Merck & Co Inc - USD",
@@ -7256,8 +7267,8 @@
    "livello": 141.94,
    "stop": 117.95,
    "tp": 189.91,
-   "upl": -23.16,
-   "bid": 138.05
+   "upl": -23.74,
+   "bid": 137.95
   },
   {
    "nome": "Germany 40",
@@ -7266,8 +7277,8 @@
    "livello": 25141.0,
    "stop": 22682.13,
    "tp": 30033.73,
-   "upl": 71.5122,
-   "bid": 26395.6
+   "upl": 72.3216,
+   "bid": 26409.8
   },
   {
    "nome": "Microsoft Corp",
@@ -7276,8 +7287,8 @@
    "livello": 495.1,
    "stop": 414.37,
    "tp": 656.56,
-   "upl": -55.18,
-   "bid": 463.86
+   "upl": -56.02,
+   "bid": 463.36
   },
   {
    "nome": "SAP",
@@ -7296,8 +7307,8 @@
    "livello": 211.94,
    "stop": 181.78,
    "tp": 272.26,
-   "upl": -19.33,
-   "bid": 207.86
+   "upl": -12.88,
+   "bid": 209.22
   },
   {
    "nome": "Walt Disney Co",
@@ -7306,8 +7317,8 @@
    "livello": 126.4,
    "stop": 108.72,
    "tp": 161.76,
-   "upl": 70.33,
-   "bid": 135.15
+   "upl": 73.17,
+   "bid": 135.51
   },
   {
    "nome": "AbbVie",
@@ -7316,8 +7327,8 @@
    "livello": 296.63,
    "stop": 259.7,
    "tp": 370.5,
-   "upl": -23.26,
-   "bid": 290.59
+   "upl": -21.2,
+   "bid": 291.12
   },
   {
    "nome": "Visa Inc",
@@ -7326,8 +7337,8 @@
    "livello": 427.33,
    "stop": 371.41,
    "tp": 539.17,
-   "upl": 37.1,
-   "bid": 441.87
+   "upl": 41.84,
+   "bid": 443.74
   },
   {
    "nome": "ChainLink/USD",
@@ -7336,8 +7347,8 @@
    "livello": 9.18303,
    "stop": 6.16216,
    "tp": 15.22559,
-   "upl": -62.62,
-   "bid": 7.8429
+   "upl": -62.23,
+   "bid": 7.85032
   },
   {
    "nome": "Natural Gas",
@@ -7346,8 +7357,8 @@
    "livello": 3.5338,
    "stop": 2.40807,
    "tp": 5.77904,
-   "upl": -59.3,
-   "bid": 3.0641
+   "upl": -63.17,
+   "bid": 3.0331
   },
   {
    "nome": "Intesa Sanpaolo",
@@ -7366,8 +7377,8 @@
    "livello": 275.15,
    "stop": 235.39,
    "tp": 354.67,
-   "upl": -67.11,
-   "bid": 256.45
+   "upl": -65.55,
+   "bid": 256.87
   },
   {
    "nome": "Mastercard Inc",
@@ -7376,8 +7387,8 @@
    "livello": 663.05,
    "stop": 575.13,
    "tp": 838.89,
-   "upl": 18.92,
-   "bid": 674.75
+   "upl": 23.1,
+   "bid": 677.35
   },
   {
    "nome": "Costco Wholesale Corporation",
@@ -7386,8 +7397,8 @@
    "livello": 1089.33,
    "stop": 970.76,
    "tp": 1326.47,
-   "upl": -50.8,
-   "bid": 1046.86
+   "upl": -48.59,
+   "bid": 1048.68
   },
   {
    "nome": "JPMorgan Chase & Co",
@@ -7396,8 +7407,8 @@
    "livello": 320.12,
    "stop": 279.07,
    "tp": 402.23,
-   "upl": -34.92,
-   "bid": 310.05
+   "upl": -35.55,
+   "bid": 309.86
   },
   {
    "nome": "Apple Inc",
@@ -7406,8 +7417,8 @@
    "livello": 357.54,
    "stop": 310.97,
    "tp": 450.68,
-   "upl": -42.3,
-   "bid": 343.74
+   "upl": -46.04,
+   "bid": 342.51
   },
   {
    "nome": "Pepsi",
@@ -7416,8 +7427,8 @@
    "livello": 144.31,
    "stop": 125.14,
    "tp": 182.65,
-   "upl": -35.32,
-   "bid": 139.55
+   "upl": -31.51,
+   "bid": 140.06
   },
   {
    "nome": "Ferrari - EUR",
