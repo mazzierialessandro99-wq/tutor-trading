@@ -281,7 +281,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2027-01-01T00:07+01:00",
+ "ultimo_giro": "2027-01-01T00:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -415,8 +415,8 @@
    "size": 122.5,
    "stop": 124.78,
    "tp": 159.77,
-   "bid": 133.87,
-   "upl": 37.18
+   "bid": 134.19,
+   "upl": 74.37
   },
   "00000000-7c61-6890-04a0-458c0015549e": {
    "nome": "UniCredit",
@@ -478,7 +478,7 @@
   "2026-W50": 359,
   "2026-W51": 366,
   "2026-W52": 366,
-  "2026-W53": 208
+  "2026-W53": 209
  },
  "storia": [
   [
@@ -8048,6 +8048,10 @@
   [
    "2027-01-01T00:07+01:00",
    94216.43
+  ],
+  [
+   "2027-01-01T00:37+01:00",
+   94249.31
   ]
  ],
  "posizioni": [
@@ -8068,8 +8072,8 @@
    "livello": 133.55,
    "stop": 124.78,
    "tp": 159.77,
-   "upl": 37.18,
-   "bid": 133.87
+   "upl": 74.37,
+   "bid": 134.19
   },
   {
    "nome": "Unicredit",
@@ -8774,9 +8778,9 @@
    "RACE.MI": 0.0217
   },
   "tentativi": {
-   "ISP.MI": 1,
-   "NG=F": 1,
-   "^IBEX": 1
+   "ISP.MI": 2,
+   "NG=F": 2,
+   "^IBEX": 2
   },
   "cambi": [
    [
@@ -8858,10 +8862,10 @@
    "META": "META"
   },
   "attese": {
-   "AMZN": "00:07 AMZN TRADEABLE",
-   "AVGO": "00:07 AVGO TRADEABLE",
-   "CL=F": "00:07 OIL_CRUDE CLOSED",
-   "CSCO": "00:07 CSCO TRADEABLE"
+   "AMZN": "00:37 AMZN TRADEABLE",
+   "AVGO": "00:37 AVGO TRADEABLE",
+   "CL=F": "00:37 OIL_CRUDE CLOSED",
+   "CSCO": "00:37 CSCO TRADEABLE"
   }
  },
  "posizioni_trend": [
@@ -8872,8 +8876,8 @@
    "livello": 131.99,
    "stop": 114.88,
    "tp": 166.33,
-   "upl": -76.8,
-   "bid": 122.79
+   "upl": -76.21,
+   "bid": 122.86
   },
   {
    "nome": "Pfizer Inc",
@@ -8882,8 +8886,8 @@
    "livello": 28.53,
    "stop": 25.08,
    "tp": 35.43,
-   "upl": -92.24,
-   "bid": 26.32
+   "upl": -92.66,
+   "bid": 26.31
   },
   {
    "nome": "Exxon Mobil Corp",
@@ -8892,8 +8896,8 @@
    "livello": 159.15,
    "stop": 134.38,
    "tp": 208.69,
-   "upl": 24.71,
-   "bid": 163.42
+   "upl": 25.17,
+   "bid": 163.5
   },
   {
    "nome": "Chevron",
@@ -8902,8 +8906,8 @@
    "livello": 211.94,
    "stop": 181.78,
    "tp": 272.26,
-   "upl": 17.12,
-   "bid": 215.5
+   "upl": 17.36,
+   "bid": 215.55
   },
   {
    "nome": "Procter & Gamble",
@@ -8912,8 +8916,8 @@
    "livello": 174.65,
    "stop": 153.56,
    "tp": 216.83,
-   "upl": -14.86,
-   "bid": 172.48
+   "upl": -17.74,
+   "bid": 172.06
   },
   {
    "nome": "Spain 35",
@@ -8952,8 +8956,8 @@
    "livello": 98.06,
    "stop": 88.16,
    "tp": 117.85,
-   "upl": -73.48,
-   "bid": 93.03
+   "upl": -72.89,
+   "bid": 93.07
   },
   {
    "nome": "Meta Platforms Inc",
@@ -8962,8 +8966,8 @@
    "livello": 634.95,
    "stop": 457.08,
    "tp": 990.68,
-   "upl": 53.27,
-   "bid": 701.8
+   "upl": 52.92,
+   "bid": 701.37
   },
   {
    "nome": "Unicredit",
@@ -9042,8 +9046,8 @@
    "livello": 495.1,
    "stop": 414.37,
    "tp": 656.56,
-   "upl": -69.27,
-   "bid": 456.46
+   "upl": -69.45,
+   "bid": 456.36
   },
   {
    "nome": "Germany 40",
@@ -9072,8 +9076,8 @@
    "livello": 126.4,
    "stop": 108.72,
    "tp": 161.76,
-   "upl": 49.6,
-   "bid": 132.48
+   "upl": 49.93,
+   "bid": 132.52
   },
   {
    "nome": "AbbVie",
@@ -9122,8 +9126,8 @@
    "livello": 663.05,
    "stop": 575.13,
    "tp": 838.89,
-   "upl": 1.1,
-   "bid": 663.72
+   "upl": 0.08,
+   "bid": 663.1
   },
   {
    "nome": "Costco Wholesale Corporation",
@@ -9132,8 +9136,8 @@
    "livello": 1089.33,
    "stop": 970.76,
    "tp": 1326.47,
-   "upl": -48.14,
-   "bid": 1049.68
+   "upl": -49.96,
+   "bid": 1048.18
   },
   {
    "nome": "Apple Inc",
@@ -9142,8 +9146,8 @@
    "livello": 357.54,
    "stop": 310.97,
    "tp": 450.68,
-   "upl": -64.96,
-   "bid": 336.66
+   "upl": -64.81,
+   "bid": 336.71
   },
   {
    "nome": "Ferrari - EUR",
