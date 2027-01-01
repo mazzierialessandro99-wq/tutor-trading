@@ -281,7 +281,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2027-01-01T01:07+01:00",
+ "ultimo_giro": "2027-01-01T01:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -415,8 +415,8 @@
    "size": 122.5,
    "stop": 124.78,
    "tp": 159.77,
-   "bid": 134.19,
-   "upl": 74.37
+   "bid": 134.2,
+   "upl": 75.53
   },
   "00000000-7c61-6890-04a0-458c0015549e": {
    "nome": "UniCredit",
@@ -478,7 +478,7 @@
   "2026-W50": 359,
   "2026-W51": 366,
   "2026-W52": 366,
-  "2026-W53": 211
+  "2026-W53": 212
  },
  "storia": [
   [
@@ -8060,6 +8060,10 @@
   [
    "2027-01-01T01:07+01:00",
    94222.59
+  ],
+  [
+   "2027-01-01T01:37+01:00",
+   94222.95
   ]
  ],
  "posizioni": [
@@ -8080,8 +8084,8 @@
    "livello": 133.55,
    "stop": 124.78,
    "tp": 159.77,
-   "upl": 74.37,
-   "bid": 134.19
+   "upl": 75.53,
+   "bid": 134.2
   },
   {
    "nome": "Unicredit",
@@ -8786,9 +8790,9 @@
    "RACE.MI": 0.0217
   },
   "tentativi": {
-   "ISP.MI": 4,
-   "NG=F": 4,
-   "^IBEX": 4
+   "ISP.MI": 5,
+   "NG=F": 5,
+   "^IBEX": 5
   },
   "cambi": [
    [
@@ -8870,10 +8874,10 @@
    "META": "META"
   },
   "attese": {
-   "AMZN": "01:07 AMZN TRADEABLE",
-   "AVGO": "01:07 AVGO TRADEABLE",
-   "CL=F": "01:07 OIL_CRUDE CLOSED",
-   "CSCO": "01:07 CSCO TRADEABLE"
+   "AMZN": "01:37 AMZN TRADEABLE",
+   "AVGO": "01:37 AVGO TRADEABLE",
+   "CL=F": "01:37 OIL_CRUDE CLOSED",
+   "CSCO": "01:37 CSCO TRADEABLE"
   }
  },
  "posizioni_trend": [
@@ -8884,8 +8888,8 @@
    "livello": 131.99,
    "stop": 114.88,
    "tp": 166.33,
-   "upl": -75.38,
-   "bid": 122.96
+   "upl": -76.21,
+   "bid": 122.86
   },
   {
    "nome": "Pfizer Inc",
@@ -8904,8 +8908,8 @@
    "livello": 159.15,
    "stop": 134.38,
    "tp": 208.69,
-   "upl": 25.17,
-   "bid": 163.5
+   "upl": 25.58,
+   "bid": 163.57
   },
   {
    "nome": "Chevron",
@@ -8964,8 +8968,8 @@
    "livello": 98.06,
    "stop": 88.16,
    "tp": 117.85,
-   "upl": -73.92,
-   "bid": 93.0
+   "upl": -73.77,
+   "bid": 93.01
   },
   {
    "nome": "Meta Platforms Inc",
@@ -8974,8 +8978,8 @@
    "livello": 634.95,
    "stop": 457.08,
    "tp": 990.68,
-   "upl": 52.46,
-   "bid": 700.79
+   "upl": 52.62,
+   "bid": 700.99
   },
   {
    "nome": "Unicredit",
@@ -9104,8 +9108,8 @@
    "livello": 427.33,
    "stop": 371.41,
    "tp": 539.17,
-   "upl": 16.91,
-   "bid": 433.86
+   "upl": 16.11,
+   "bid": 433.55
   },
   {
    "nome": "Natural Gas",
@@ -9154,8 +9158,8 @@
    "livello": 357.54,
    "stop": 310.97,
    "tp": 450.68,
-   "upl": -65.12,
-   "bid": 336.61
+   "upl": -65,
+   "bid": 336.65
   },
   {
    "nome": "Ferrari - EUR",
