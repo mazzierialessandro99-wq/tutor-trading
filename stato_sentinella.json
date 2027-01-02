@@ -281,7 +281,7 @@
    "colore": "GIALLO"
   }
  },
- "ultimo_giro": "2027-01-02T05:07+01:00",
+ "ultimo_giro": "2027-01-02T05:37+01:00",
  "avviso_credenziali": "2026-11-23",
  "registro": [
   {
@@ -478,7 +478,7 @@
   "2026-W50": 359,
   "2026-W51": 366,
   "2026-W52": 366,
-  "2026-W53": 272
+  "2026-W53": 273
  },
  "storia": [
   [
@@ -8304,6 +8304,10 @@
   [
    "2027-01-02T05:07+01:00",
    94208.26
+  ],
+  [
+   "2027-01-02T05:37+01:00",
+   94208.26
   ]
  ],
  "posizioni": [
@@ -9126,10 +9130,10 @@
    "META": "META"
   },
   "attese": {
-   "AMZN": "05:07 AMZN CLOSED",
-   "AVGO": "05:07 AVGO CLOSED",
-   "CL=F": "05:07 OIL_CRUDE CLOSED",
-   "CSCO": "05:07 CSCO CLOSED"
+   "AMZN": "05:37 AMZN CLOSED",
+   "AVGO": "05:37 AVGO CLOSED",
+   "CL=F": "05:37 OIL_CRUDE CLOSED",
+   "CSCO": "05:37 CSCO CLOSED"
   }
  },
  "posizioni_trend": [
